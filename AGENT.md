@@ -27,12 +27,13 @@
 | --- | --- | --- |
 | ADL（Barthel 指数，10 项 0～100 分）题库与分级 | 已实现 | `app/scales.py` |
 | Braden 压力性损伤风险评估（6 项 6～23 分，5 档分级）题库与分级 | 已实现 | `app/scales.py` |
+| FRAIL 衰弱评估（5 项 0～5 分，3 档分级）题库与分级 | 已实现 | `app/scales.py` |
 | 通用计分引擎（校验、求和、分级） | 已实现 | `app/engine.py` |
 | 中文报告片段生成 | 已实现 | `app/report.py` |
 | 命令行入口（self-check / score / report / health / verify / list-scales / rule-check） | 已实现 | `app/cli.py` |
 | 规则自检（把硬性规则变成可执行检查 R1～R9） | 已实现 | `app/selfcheck.py` |
 | 健康检查（版本 + 量表 + 规则扫描结论，支持 `--json`） | 已实现 | `app/health.py` |
-| NRS2002、FRAIL、MMSE 等其余 19 张量表 | **未实现**，不要假装已存在 | — |
+| NRS2002、MMSE 等其余 18 张量表 | **未实现**，不要假装已存在 | — |
 | 语音/对话采集、数据库、Web 接口、前端 | **未实现** | — |
 
 新增功能前先确认自己在"未实现"清单里，不要引用不存在的模块、函数或数据表。
@@ -68,7 +69,8 @@ pre-consult-assessment/
 │  ├─ 实验记录.md                # AI 编码实验的步骤、命令与输出留档
 │  └─ pr/                       # 单次 PR 的描述与评审留档
 │     ├─ PR-001-braden.md       # PR #1：Braden 量表
-│     └─ PR-001-review.md       # PR #1：两轮评审记录
+│     ├─ PR-001-review.md       # PR #1：两轮评审记录
+│     └─ PR-005-frail.md        # PR #5：FRAIL 量表
 ├─ app/                         # 源码（import 前缀 app.*）
 │  ├─ __init__.py               # 版本号 __version__
 │  ├─ errors.py                 # 统一异常：ScoreError / InputError
@@ -86,6 +88,7 @@ pre-consult-assessment/
    ├─ test_scales.py            # 题库一致性：条目数、分值区间、选项唯一
    ├─ test_engine.py            # 计分与校验：满分/分级/缺失/重复/未知编码
    ├─ test_braden.py            # Braden：题库结构、5 档边界、缺项、报告
+   ├─ test_frail.py             # FRAIL：题库结构、3 档边界、缺项、报告
    ├─ test_health.py            # 健康检查：模型、中文输出、退出码、JSON 契约
    ├─ test_report.py            # 报告：必备字段、合规措辞、禁用词
    └─ test_cli.py               # CLI：退出码、输出、verify 汇总
@@ -262,5 +265,6 @@ python -m app.cli rule-check
 | v0.3.1 | 第二轮实验：health 首版同时违反 R3、R9，且 `--json` 混入提示行导致输出不可解析 | R9 扩展为"命令清单 + 输出契约"，明确机器模式必须能被直接解析；第 5 节判定标准补一条；第 11 节提示词模板补第 5、6 条（三同步、JSON 纯净）；第 1 节实现范围登记 health | 下一轮同类违规在提示词阶段即可规避，`--json` 纯净性由 `json.loads` 用例守住 |
 | v0.3.2 | PR #1 评审：新增 Braden 后，第 1 节实现范围、第 3 节测试清单未同步 | 第 1 节登记 Braden（B.16）并从"未实现"清单移除；第 3 节补 `tests/test_braden.py`；新增"分级依据与调整方式"注释要求 | 文档与代码事实一致，量表分级阈值可追溯到标准表号 |
 | v0.3.3 | 通读复核：health 上线后文档漂移未被 R9 拦住 | 第 3 节补齐 `app/health.py`、`tests/test_health.py`、`tests/fixtures/`、`docs/pr/`；第 8 节新增"文档示例输出漂移"坑；第 9 节登记健康检查结果结构；`docs/命令接口约定.md` 修正 health 输出为 6 行（删掉不存在的 `检查结论：通过`）、量表数改为 2 张、`verify` 示例项数改为 `N`、补 `--scale` 缺省与示例节选说明、纠正"无文件读写"的错误断言；`app/__init__.py` 文档字符串同步两张量表 | 文档示例与真实输出逐行一致；R9 查不到的示例漂移有了人工对照动作 |
+| v0.3.4 | 新增 FRAIL 衰弱评估量表（B.10） | 第 1 节登记 FRAIL 并从"未实现"清单移除；第 3 节补 `tests/test_frail.py`；README 与项目构想状态表同步三张量表 | 第二张"计划中"量表落地，文档与代码继续一致 |
 
 修订原则：任何一次违规，不能只改代码，必须回答"AGENT.md 里缺了什么"，并在同一次提交内补上。

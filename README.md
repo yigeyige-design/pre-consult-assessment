@@ -1,7 +1,7 @@
 # 老年人预问诊量表评估系统（pre-consult-assessment）
 
 把 WS/T 888—2026 附录 B 的 21 张老年综合评估量表做成"可采集、可计分、可出报告"的软件能力。
-当前版本 v0.1.0 已实现 ADL（Barthel 指数）与 Braden 压力性损伤风险评估两张量表的最小闭环。
+当前版本 v0.1.0 已实现 ADL（Barthel 指数）、Braden 压力性损伤风险评估与 FRAIL 衰弱评估三张量表的最小闭环。
 
 | 想知道什么 | 看哪里 |
 | --- | --- |
@@ -15,6 +15,7 @@
 python -m app.cli self-check                     # 冒烟：版本 / 量表 / 命令
 python -m app.cli report --scale adl --demo      # ADL 演示计分 + 中文报告
 python -m app.cli report --scale braden --demo   # Braden 演示计分 + 中文报告
+python -m app.cli report --scale frail --demo    # FRAIL 演示计分 + 中文报告
 python -m app.cli verify                         # 一键验收：规则扫描 + 单元测试
 ```
 
