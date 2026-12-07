@@ -3,7 +3,8 @@
 本文件是**唯一允许出现量表分值与阈值的地方**（见 AGENT.md R4）。
 阈值来源：WS/T 888—2026《医疗机构老年综合评估技术操作标准》附录 B。
 已实现：ADL（Barthel 指数，10 项，0～100 分，表 B.1）、
-Braden（压力性损伤风险评估，6 项，6～23 分，表 B.16）。
+Braden（压力性损伤风险评估，6 项，6～23 分，表 B.16）、
+FRAIL（衰弱评估，5 项，0～5 分，表 B.10）。
 """
 
 from __future__ import annotations
@@ -203,6 +204,67 @@ BRADEN = Scale(
 
 SCALE_REGISTRY[BRADEN.code] = BRADEN
 
+# ---------------------------------------------------------------- B.10 FRAIL
+# 5 个条目，每项 0/1 分，总分 0～5 分；分值越高衰弱风险越高。
+# 分级依据：WS/T 888—2026 附录 B 表 B.10，采用国内常用的 3 档口径：
+#   0 分无衰弱、1～2 分衰弱前期、3～5 分衰弱。
+# 3 档区间必须连续覆盖 0～5 分且互不重叠；机构口径不同时只改下方 levels，
+# 不改 app/engine.py。调整后必须重跑 tests/test_frail.py 的边界用例。
+FRAIL = Scale(
+    code="frail",
+    name="衰弱评估量表（FRAIL）",
+    standard_ref="WS/T 888—2026 附录B 表B.10",
+    items=(
+        Item(
+            code="frail_fatigue",
+            label="疲乏：过去 4 周是否感到疲乏",
+            options=(
+                Option("no", "否", 0),
+                Option("yes", "是", 1),
+            ),
+        ),
+        Item(
+            code="frail_resistance",
+            label="阻力：是否难以爬 10 级台阶",
+            options=(
+                Option("no", "否", 0),
+                Option("yes", "是", 1),
+            ),
+        ),
+        Item(
+            code="frail_ambulation",
+            label="行走：是否难以步行数百米",
+            options=(
+                Option("no", "否", 0),
+                Option("yes", "是", 1),
+            ),
+        ),
+        Item(
+            code="frail_illness",
+            label="疾病：是否患有 5 种以上慢性病",
+            options=(
+                Option("no", "否", 0),
+                Option("yes", "是", 1),
+            ),
+        ),
+        Item(
+            code="frail_weight_loss",
+            label="体重下降：过去 6 个月体重是否下降超过 5%",
+            options=(
+                Option("no", "否", 0),
+                Option("yes", "是", 1),
+            ),
+        ),
+    ),
+    levels=(
+        Level("无衰弱", 0, 0, "衰弱风险低，建议保持规律运动与均衡营养，每年复评。"),
+        Level("衰弱前期", 1, 2, "存在衰弱前期表现，建议进行力量与平衡训练，3 个月后复评。"),
+        Level("衰弱", 3, 5, "存在衰弱，建议多学科评估并制定运动、营养与用药管理方案。"),
+    ),
+)
+
+SCALE_REGISTRY[FRAIL.code] = FRAIL
+
 # 演示数据：按量表编码分组，保证 --demo 能覆盖已实现的多张量表
 DEMO_ANSWERS: dict[str, dict[str, str]] = {
     "adl": {
@@ -225,6 +287,14 @@ DEMO_ANSWERS: dict[str, dict[str, str]] = {
         "braden_mobility": "slightly_limited",
         "braden_nutrition": "adequate",
         "braden_friction": "potential_problem",
+    },
+    # 1 分：仅疲乏为“是”，其余为“否”，用于演示衰弱前期
+    "frail": {
+        "frail_fatigue": "yes",
+        "frail_resistance": "no",
+        "frail_ambulation": "no",
+        "frail_illness": "no",
+        "frail_weight_loss": "no",
     },
 }
 
