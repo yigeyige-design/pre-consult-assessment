@@ -10,6 +10,7 @@ import io
 import json
 import sys
 import unittest
+import webbrowser
 from pathlib import Path
 
 from app import __version__
@@ -31,6 +32,7 @@ COMMANDS: dict[str, str] = {
     "score": "计分并输出 JSON",
     "report": "计分并输出中文报告",
     "health": "健康检查：版本、量表、规则扫描结果",
+    "web": "启动本地网页评估台：选量表、点答案、看结果",
     "verify": "一键验收：规则扫描 + 单元测试",
 }
 
@@ -71,6 +73,10 @@ def _build_parser() -> argparse.ArgumentParser:
             sub.add_argument("--demo", action="store_true", help="使用内置演示数据")
         if name == "health":
             sub.add_argument("--json", action="store_true", help="以 JSON 输出")
+        if name == "web":
+            sub.add_argument("--host", default="127.0.0.1", help="监听地址，默认只允许本机访问")
+            sub.add_argument("--port", type=int, default=8000, help="端口，默认 8000")
+            sub.add_argument("--no-browser", action="store_true", help="启动后不自动打开浏览器")
     return parser
 
 
@@ -84,6 +90,8 @@ def _dispatch(args: argparse.Namespace) -> int:
         return _rule_check()
     if args.command == "health":
         return _health(args.json)
+    if args.command == "web":
+        return _web(args)
     if args.command == "verify":
         return _verify()
     if args.command in ("score", "report"):
@@ -99,7 +107,7 @@ def _self_check() -> int:
     print(f"已实现量表：{len(SCALE_REGISTRY)} 张（{'、'.join(sorted(SCALE_REGISTRY))}）")
     print(f"可用命令：{'、'.join(COMMANDS)}")
     print(f"演示数据：{len(DEMO_ANSWERS)} 张量表可直接试用")
-    print("下一步：python -m app.cli report --scale adl --demo")
+    print("下一步：python -m app.cli web（网页版），或 python -m app.cli report --scale adl --demo")
     return 0
 
 
@@ -134,6 +142,35 @@ def _health(use_json: bool) -> int:
     else:
         print(render_text(report))
     return 0 if report.ok else 1
+
+
+def _web(args: argparse.Namespace) -> int:
+    """启动本地网页评估台，按 Ctrl+C 或关闭启动窗口结束。"""
+    from app.web import create_server
+
+    try:
+        server = create_server(args.host, args.port)
+    except OSError as exc:
+        raise InputError(f"网页评估台启动失败：端口 {args.port} 可能已被占用，请换一个端口再试") from exc
+
+    port = server.server_address[1]
+    display_host = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
+    if ":" in display_host and not display_host.startswith("["):
+        display_host = f"[{display_host}]"
+    url = f"http://{display_host}:{port}"
+    print(f"网页评估台已启动：{url}")
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        print("提示：当前监听所有网卡或局域网地址，仅建议在可信网络内演示。")
+    print("按 Ctrl+C 停止。")
+    if not args.no_browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\n网页评估台已关闭。")
+    finally:
+        server.server_close()
+    return 0
 
 
 def _verify() -> int:
