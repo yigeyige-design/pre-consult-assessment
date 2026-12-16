@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="老年综合评估网页评估台：选量表、点选答案、自动计分并生成可打印的评估提示。">
+  <title>老年综合评估 · 网页评估台</title>
+  <style>
+    :root {
+      --bg: #f6f3ea;
+      --surface: #fffdf8;
+      --surface-strong: #ffffff;
+      --ink: #17312c;
+      --muted: #5d6f69;
+      --line: #dcd5c6;
+      --primary: #0f766e;
+      --primary-dark: #0a5b55;
+      --primary-soft: #e6f4f1;
+      --accent: #d97706;
+      --accent-soft: #fdf0da;
+      --danger: #b42318;
+      --shadow: 0 24px 70px rgba(23, 49, 44, 0.1);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        radial-gradient(circle at 8% 0%, rgba(15, 118, 110, 0.08), transparent 30rem),
+        radial-gradient(circle at 96% 18%, rgba(217, 119, 6, 0.1), transparent 28rem),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    ::selection { background: var(--primary-soft); }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      border-bottom: 1px solid rgba(23, 49, 44, 0.09);
+      background: rgba(246, 243, 234, 0.88);
+      backdrop-filter: blur(14px);
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      width: min(1120px, calc(100% - 40px));
+      min-height: 72px;
+      margin: 0 auto;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      text-align: left;
+    }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.05rem;
+      box-shadow: 0 8px 20px rgba(15, 118, 110, 0.22);
+    }
+    .brand-text { display: grid; line-height: 1.25; }
+    .brand-title { font-size: 0.98rem; font-weight: 750; letter-spacing: 0.01em; }
+    .brand-sub { color: var(--muted); font-size: 0.75rem; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .local-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border: 1px solid rgba(15, 118, 110, 0.16);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.56);
+      color: var(--primary-dark);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+    .local-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #18a37d;
+      box-shadow: 0 0 0 4px rgba(24, 163, 125, 0.12);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 11px 20px;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      background: transparent;
+      color: var(--ink);
+      font-weight: 720;
+      line-height: 1.2;
+      transition: transform 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn.primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 12px 26px rgba(15, 118, 110, 0.2);
+    }
+    .btn.primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn.ghost {
+      border-color: var(--line);
+      background: rgba(255, 255, 255, 0.5);
+    }
+    .btn.ghost:hover:not(:disabled) { border-color: rgba(15, 118, 110, 0.35); background: #fff; }
+    .btn.small { min-height: 38px; padding: 8px 14px; border-radius: 11px; font-size: 0.86rem; }
+    .btn.large { min-height: 54px; padding: 14px 25px; border-radius: 16px; }
+    .text-btn {
+      padding: 4px 2px;
+      border: 0;
+      background: transparent;
+      color: var(--primary-dark);
+      font-size: 0.88rem;
+      font-weight: 680;
+      text-decoration: underline;
+      text-decoration-color: rgba(15, 118, 110, 0.28);
+      text-underline-offset: 4px;
+    }
+    .text-btn:hover { text-decoration-color: currentColor; }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 3px solid rgba(217, 119, 6, 0.5);
+      outline-offset: 3px;
+    }
+
+    main { display: block; }
+    .container { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(330px, 0.92fr);
+      align-items: center;
+      gap: 64px;
+      padding: 76px 0 66px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 22px;
+      color: var(--primary-dark);
+      font-size: 0.83rem;
+      font-weight: 760;
+      letter-spacing: 0.08em;
+    }
+    .eyebrow-dot {
+      display: inline-block;
+      width: 24px;
+      height: 2px;
+      background: var(--accent);
+    }
+    h1 {
+      max-width: 680px;
+      margin: 0;
+      font-size: clamp(2.6rem, 6.2vw, 5rem);
+      line-height: 1.1;
+      letter-spacing: -0.055em;
+      font-weight: 830;
+    }
+    h1 .soft { color: var(--primary); }
+    .lead {
+      max-width: 590px;
+      margin: 26px 0 0;
+      color: var(--muted);
+      font-size: clamp(1.05rem, 1.5vw, 1.22rem);
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+    .trust-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      margin: 30px 0 0;
+      padding: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      list-style: none;
+    }
+    .trust-list li { display: inline-flex; align-items: center; gap: 8px; }
+    .trust-check {
+      display: grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 0.72rem;
+      font-weight: 900;
+    }
+
+    .preview-wrap { position: relative; }
+    .preview-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 34px 18px -18px 30px;
+      border-radius: 30px;
+      background: rgba(217, 119, 6, 0.16);
+      transform: rotate(-3deg);
+    }
+    .preview {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(23, 49, 44, 0.12);
+      border-radius: 26px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      transform: rotate(1.2deg);
+    }
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 13px 18px;
+      border-bottom: 1px solid rgba(23, 49, 44, 0.08);
+      background: rgba(255, 255, 255, 0.5);
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+    .window-dots { display: inline-flex; gap: 5px; }
+    .window-dots i { width: 7px; height: 7px; border-radius: 50%; background: #c9c1b0; }
+    .window-dots i:first-child { background: #e5a64d; }
+    .preview-body { padding: 28px; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+    }
+    .tag.warm { background: var(--accent-soft); color: #ae5c03; }
+    .preview-scale { margin: 16px 0 0; color: var(--muted); font-size: 0.86rem; }
+    .preview-score {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .preview-score strong { font-size: 4.5rem; line-height: 1; letter-spacing: -0.07em; }
+    .preview-score span { color: var(--muted); font-size: 1rem; }
+    .level-chip {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      margin-top: 12px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #8a4a05;
+      font-size: 0.8rem;
+      font-weight: 780;
+    }
+    .preview-rows {
+      display: grid;
+      gap: 8px;
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px dashed rgba(23, 49, 44, 0.14);
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    .preview-row { display: flex; justify-content: space-between; gap: 20px; }
+    .preview-row b { color: var(--ink); font-weight: 700; }
+    .preview-note {
+      margin-top: 24px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: rgba(230, 244, 241, 0.64);
+      color: var(--primary-dark);
+      font-size: 0.76rem;
+    }
+
+    .section { padding: 58px 0; }
+    .section-head { max-width: 700px; margin-bottom: 30px; }
+    .kicker {
+      margin: 0 0 10px;
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 820;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .section-title {
+      margin: 0;
+      font-size: clamp(1.65rem, 2.8vw, 2.35rem);
+      line-height: 1.28;
+      letter-spacing: -0.025em;
+    }
+    .section-desc { margin: 10px 0 0; color: var(--muted); }
+
+    .how {
+      margin: 0 0 18px;
+      padding: 76px 0;
+      border-top: 1px solid rgba(23, 49, 44, 0.08);
+      border-bottom: 1px solid rgba(23, 49, 44, 0.08);
+      background: rgba(255, 253, 248, 0.54);
+    }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .step {
+      padding: 25px 24px 24px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.54);
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: baseline;
+      margin-bottom: 15px;
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 850;
+      letter-spacing: 0.12em;
+    }
+    .step h3 { margin: 0 0 8px; font-size: 1.08rem; line-height: 1.35; }
+    .step p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+    .scale-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .scale-card {
+      --card-accent: var(--primary);
+      display: flex;
+      flex-direction: column;
+      padding: 25px 23px 22px;
+      border: 1px solid rgba(23, 49, 44, 0.1);
+      border-top: 3px solid var(--card-accent);
+      border-radius: 20px;
+      background: var(--surface);
+      box-shadow: 0 12px 38px rgba(23, 49, 44, 0.045);
+    }
+    .scale-card:nth-child(2) { --card-accent: #b76818; }
+    .scale-card:nth-child(3) { --card-accent: #4d7c5f; }
+    .scale-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .scale-card .tag { background: rgba(23, 49, 44, 0.055); color: var(--ink); }
+    .scale-meta { color: var(--muted); font-size: 0.78rem; text-align: right; }
+    .scale-card h3 {
+      margin: 18px 0 9px;
+      font-size: 1.2rem;
+      line-height: 1.35;
+      letter-spacing: -0.015em;
+    }
+    .scale-card p { flex: 1; margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .scale-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 23px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(23, 49, 44, 0.08);
+    }
+    .scale-range { color: var(--muted); font-size: 0.79rem; }
+    .scale-actions { display: flex; align-items: center; gap: 12px; margin-top: 15px; }
+    .scale-actions .btn { flex: 1; }
+    .scale-actions .text-btn { white-space: nowrap; font-size: 0.8rem; }
+
+    .scope {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      padding: 20px 0 80px;
+    }
+    .scope-box {
+      padding: 27px 28px;
+      border-radius: 20px;
+      border: 1px solid rgba(23, 49, 44, 0.1);
+      background: rgba(255, 255, 255, 0.5);
+    }
+    .scope-box.no { background: rgba(253, 240, 218, 0.46); border-color: rgba(217, 119, 6, 0.18); }
+    .scope-box h3 { margin: 0 0 12px; font-size: 1.02rem; }
+    .scope-box ul { margin: 0; padding-left: 1.2em; color: var(--muted); font-size: 0.9rem; }
+    .scope-box li + li { margin-top: 6px; }
+
+    .site-footer {
+      border-top: 1px solid rgba(23, 49, 44, 0.08);
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 24px;
+      width: min(1120px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 24px 0 30px;
+    }
+
+    .page-shell { width: min(850px, calc(100% - 40px)); margin: 0 auto; padding: 34px 0 76px; }
+    .back-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+    .progress {
+      height: 9px;
+      margin-bottom: 28px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e7e1d5;
+    }
+    .progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), #2da58c); transition: width 220ms ease; }
+    .question-card {
+      padding: clamp(25px, 4vw, 42px);
+      border: 1px solid rgba(23, 49, 44, 0.1);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: 0 20px 60px rgba(23, 49, 44, 0.075);
+    }
+    .question-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .question-number { color: var(--accent); font-size: 0.79rem; font-weight: 820; letter-spacing: 0.1em; }
+    .question-title {
+      margin: 12px 0 0;
+      font-size: clamp(1.6rem, 3vw, 2.15rem);
+      line-height: 1.35;
+      letter-spacing: -0.025em;
+    }
+    .question-hint { margin: 11px 0 26px; color: var(--muted); font-size: 0.91rem; }
+    .options { display: grid; gap: 12px; }
+    .option {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      padding: 17px 19px;
+      border: 1.5px solid var(--line);
+      border-radius: 15px;
+      background: #fff;
+      transition: border-color 150ms ease, background 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+    }
+    .option:hover { border-color: rgba(15, 118, 110, 0.45); transform: translateX(2px); }
+    .option.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.07);
+    }
+    .option:focus-within { outline: 3px solid rgba(217, 119, 6, 0.4); outline-offset: 2px; }
+    .option input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .radio-dot {
+      position: relative;
+      flex: 0 0 auto;
+      width: 22px;
+      height: 22px;
+      margin-top: 1px;
+      border: 1.5px solid #aeb6ab;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .option.selected .radio-dot { border-color: var(--primary); }
+    .option.selected .radio-dot::after {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+    .option-label { font-size: 1.02rem; line-height: 1.5; font-weight: 570; }
+    .inline-error { min-height: 1.45em; margin: 17px 0 0; color: var(--danger); font-size: 0.86rem; }
+    .question-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; }
+    .question-nav .btn { min-width: 118px; }
+    .keyboard-hint { margin: 15px 0 0; color: var(--muted); font-size: 0.78rem; text-align: center; }
+
+    .result-page { width: min(990px, calc(100% - 40px)); margin: 0 auto; padding: 30px 0 76px; }
+    .result-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 17px; }
+    .done-mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 780; }
+    .done-mark::before {
+      content: "✓";
+      display: grid;
+      place-items: center;
+      width: 25px;
+      height: 25px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.82rem;
+    }
+    .saved-note { color: var(--muted); font-size: 0.8rem; }
+    .result-hero {
+      display: grid;
+      grid-template-columns: minmax(220px, 0.72fr) minmax(0, 1.28fr);
+      gap: 0;
+      overflow: hidden;
+      border: 1px solid rgba(23, 49, 44, 0.1);
+      border-radius: 24px;
+      background: var(--surface);
+      box-shadow: 0 20px 65px rgba(23, 49, 44, 0.08);
+    }
+    .score-block {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 30px 32px;
+      background: var(--primary-soft);
+    }
+    .score-label { color: var(--primary-dark); font-size: 0.8rem; font-weight: 780; letter-spacing: 0.08em; }
+    .score-number { display: flex; align-items: baseline; gap: 8px; margin-top: 7px; }
+    .score-number strong { font-size: clamp(3.8rem, 7vw, 5.4rem); line-height: 1; letter-spacing: -0.08em; }
+    .score-number span { color: var(--muted); font-size: 0.95rem; }
+    .result-main { padding: 32px 35px; }
+    .result-main h1 { margin: 3px 0 9px; font-size: clamp(1.8rem, 3vw, 2.35rem); line-height: 1.25; }
+    .result-main p { margin: 0; color: var(--muted); }
+    .result-main .advice { margin-top: 14px; color: var(--ink); font-size: 1rem; line-height: 1.75; }
+    .standard { margin-top: 18px !important; font-size: 0.79rem; }
+    .result-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(250px, 0.7fr); gap: 18px; margin-top: 18px; align-items: start; }
+    .panel {
+      padding: 26px;
+      border: 1px solid rgba(23, 49, 44, 0.1);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.55);
+    }
+    .panel h2 { margin: 0 0 16px; font-size: 1.08rem; letter-spacing: -0.01em; }
+    .breakdown { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+    .breakdown li { display: flex; align-items: flex-start; gap: 12px; padding: 13px 0; border-bottom: 1px solid rgba(23, 49, 44, 0.08); }
+    .breakdown li:last-child { border-bottom: 0; }
+    .breakdown .num { flex: 0 0 auto; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 8px; background: rgba(23, 49, 44, 0.06); color: var(--muted); font-size: 0.73rem; font-weight: 800; }
+    .breakdown .copy { display: grid; flex: 1; gap: 2px; }
+    .breakdown .copy strong { font-size: 0.9rem; font-weight: 680; }
+    .breakdown .copy span { color: var(--muted); font-size: 0.8rem; }
+    .breakdown .points { flex: 0 0 auto; color: var(--primary-dark); font-size: 0.86rem; font-weight: 760; white-space: nowrap; }
+    .next-panel p { margin: 0 0 18px; color: var(--muted); font-size: 0.89rem; }
+    .result-actions { display: grid; gap: 10px; }
+    .result-actions .btn { width: 100%; }
+    .result-actions .text-btn { text-align: center; margin-top: 3px; }
+    .disclaimer {
+      margin: 19px 0 0;
+      padding: 14px 16px;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      background: rgba(253, 240, 218, 0.54);
+      color: #75532a;
+      font-size: 0.82rem;
+    }
+
+    .loading, .error-page { display: grid; place-items: center; min-height: 56vh; text-align: center; }
+    .loading-card, .error-card { max-width: 560px; padding: 42px; }
+    .spinner {
+      width: 37px;
+      height: 37px;
+      margin: 0 auto 20px;
+      border: 3px solid rgba(15, 118, 110, 0.16);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 850ms linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading h2, .error-card h2 { margin: 0 0 8px; font-size: 1.35rem; }
+    .loading p, .error-card p { margin: 0; color: var(--muted); }
+    .error-card .btn { margin-top: 20px; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 80;
+      max-width: min(520px, calc(100% - 32px));
+      padding: 12px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 13px;
+      background: #163e37;
+      color: #fff;
+      box-shadow: 0 18px 40px rgba(23, 49, 44, 0.25);
+      font-size: 0.88rem;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 12px);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.error { background: #8f251c; }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; gap: 48px; padding-top: 52px; }
+      .preview-wrap { max-width: 520px; }
+      .steps, .scale-grid { grid-template-columns: 1fr; }
+      .scale-grid { gap: 14px; }
+      .scope { grid-template-columns: 1fr; }
+      .result-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 620px) {
+      .header-inner, .container, .page-shell, .result-page, .footer-inner { width: min(100% - 28px, 100%); }
+      .header-inner { min-height: 64px; }
+      .brand-sub { display: none; }
+      .local-chip { padding: 5px 9px; font-size: 0.72rem; }
+      .hero { padding: 42px 0 44px; }
+      .hero-actions .btn { width: 100%; }
+      .how { padding: 52px 0; }
+      .section { padding: 44px 0; }
+      .preview { transform: none; }
+      .preview-wrap::before { inset: 22px 10px -12px 18px; }
+      .preview-wrap { max-width: 100%; }
+      .question-card { padding: 23px 19px; }
+      .question-top { align-items: flex-start; flex-direction: column; gap: 5px; }
+      .option { padding: 15px; }
+      .question-nav .btn { min-width: 0; flex: 1; }
+      .result-hero { grid-template-columns: 1fr; }
+      .score-block { padding: 25px 25px 20px; }
+      .result-main { padding: 20px 25px 28px; }
+      .panel { padding: 21px 19px; }
+      .result-actions .btn { min-height: 46px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+    @media print {
+      @page { size: A4; margin: 15mm; }
+      body { background: #fff; color: #000; }
+      .site-header, .site-footer, .no-print, .toast { display: none !important; }
+      .result-page { width: 100%; padding: 0; }
+      .result-banner { margin-bottom: 8mm; }
+      .result-hero, .panel { box-shadow: none; border-color: #b9b9b9; background: #fff; break-inside: avoid; }
+      .score-block { background: #f2f2f2; }
+      .result-grid { display: block; }
+      .panel { margin-top: 5mm; }
+      .disclaimer { background: #fff; border-color: #888; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <button class="brand" id="brandHome" type="button" aria-label="回到网页评估台首页">
+        <span class="brand-mark" aria-hidden="true">评</span>
+        <span class="brand-text">
+          <span class="brand-title">老年综合评估</span>
+          <span class="brand-sub">预问诊 · 网页评估台</span>
+        </span>
+      </button>
+      <div class="header-actions" id="headerActions">
+        <span class="local-chip"><span class="local-dot"></span>本地运行 · 不保存数据</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="app">
+    <section class="loading">
+      <div class="loading-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <h2>正在加载量表…</h2>
+        <p>请确认启动窗口还开着。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>老年综合评估网页评估台 · 课程演示</span>
+      <span><span id="footerVersion">v0.2.0</span> · 评估提示不作为诊断依据</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    "use strict";
+
+    const state = {
+      scales: [],
+      version: "",
+      view: "loading",
+      scale: null,
+      index: 0,
+      answers: {},
+      result: null,
+      report: "",
+      submitting: false
+    };
+
+    const app = document.getElementById("app");
+    const headerActions = document.getElementById("headerActions");
+    const toast = document.getElementById("toast");
+    const brandHome = document.getElementById("brandHome");
+    let toastTimer = null;
+
+    function esc(value) {
+      return String(value).replace(/[&<>"']/g, function (char) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
+      });
+    }
+
+    function showToast(message, kind) {
+      window.clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.className = "toast show" + (kind === "error" ? " error" : "");
+      toastTimer = window.setTimeout(function () {
+        toast.className = "toast";
+      }, 3200);
+    }
+
+    function setHeader(showRestart) {
+      headerActions.innerHTML =
+        '<span class="local-chip"><span class="local-dot"></span>本地运行 · 不保存数据</span>' +
+        (showRestart
+          ? '<button class="btn small ghost" id="headerRestart" type="button">重新开始</button>'
+          : "");
+      if (showRestart) {
+        document.getElementById("headerRestart").addEventListener("click", goHome);
+      }
+    }
+
+    function goHome() {
+      state.view = "home";
+      state.scale = null;
+      state.index = 0;
+      state.answers = {};
+      state.result = null;
+      state.report = "";
+      renderHome();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openScale(code) {
+      const scale = state.scales.find(function (item) { return item.code === code; });
+      if (!scale) {
+        showToast("没有找到这张量表，请返回首页重试。", "error");
+        return;
+      }
+      state.scale = scale;
+      state.index = 0;
+      state.answers = {};
+      state.result = null;
+      state.report = "";
+      renderQuestion();
+    }
+
+    function renderLoading() {
+      setHeader(false);
+      app.innerHTML =
+        '<section class="loading"><div class="loading-card">' +
+        '<div class="spinner" aria-hidden="true"></div>' +
+        '<h2>正在加载量表…</h2><p>请确认启动窗口还开着。</p>' +
+        '</div></section>';
+    }
+
+    function renderError() {
+      setHeader(false);
+      app.innerHTML =
+        '<section class="loading"><div class="error-card">' +
+        '<h2>网页暂时打不开</h2>' +
+        '<p>请检查启动窗口是否仍在运行，然后刷新页面。若窗口里出现中文错误提示，请按提示处理。</p>' +
+        '<button class="btn primary" id="retryBtn" type="button">重新加载</button>' +
+        '</div></section>';
+      const retry = document.getElementById("retryBtn");
+      if (retry) {
+        retry.addEventListener("click", function () { window.location.reload(); });
+      }
+    }
+
+    function renderHome() {
+      state.view = "home";
+      setHeader(false);
+      document.title = "老年综合评估 · 网页评估台";
+
+      const cards = state.scales.map(function (scale) {
+        const demo = scale.demo_available
+          ? '<button class="text-btn demo-btn" type="button" data-scale="' + esc(scale.code) + '">看示例结果</button>'
+          : "";
+        return (
+          '<article class="scale-card">' +
+            '<div class="scale-card-top">' +
+              '<span class="tag">' + esc(scale.code.toUpperCase()) + '</span>' +
+              '<span class="scale-meta">' + scale.question_count + ' 题 · 约 ' + scale.estimated_minutes + ' 分钟</span>' +
+            '</div>' +
+            '<h3>' + esc(scale.short_name) + '</h3>' +
+            '<p>' + esc(scale.summary) + '</p>' +
+            '<div class="scale-foot"><span class="scale-range">' +
+              esc(scale.min_total) + '–' + esc(scale.max_total) + ' 分' +
+            '</span></div>' +
+            '<div class="scale-actions">' +
+              '<button class="btn primary start-btn" type="button" data-scale="' + esc(scale.code) + '">开始评估 <span aria-hidden="true">→</span></button>' +
+              demo +
+            '</div>' +
+          '</article>'
+        );
+      }).join("");
+
+      app.innerHTML =
+        '<div class="container">' +
+          '<section class="hero">' +
+            '<div class="hero-copy">' +
+              '<p class="eyebrow"><span class="eyebrow-dot"></span>WS/T 888—2026 附录 B · 课程演示</p>' +
+              '<h1>老年综合评估，<br><span class="soft">点一点</span>，<br>就能完成。</h1>' +
+              '<p class="lead">不用记量表编码，也不用准备 JSON 文件。选一张量表，逐题点选，系统自动算分，并给出能打印、能给医生看的评估提示。</p>' +
+              '<div class="hero-actions">' +
+                '<button class="btn primary large" id="homeStart" type="button">选择量表开始</button>' +
+                '<a class="btn ghost large" href="#how">先看怎么用</a>' +
+              '</div>' +
+              '<ul class="trust-list">' +
+                '<li><span class="trust-check">✓</span>3 张常用量表</li>' +
+                '<li><span class="trust-check">✓</span>约 3 分钟完成</li>' +
+                '<li><span class="trust-check">✓</span>结果可打印</li>' +
+              '</ul>' +
+            '</div>' +
+            '<div class="preview-wrap" aria-hidden="true">' +
+              '<div class="preview">' +
+                '<div class="preview-bar"><span class="window-dots"><i></i><i></i><i></i></span>界面预览</div>' +
+                '<div class="preview-body">' +
+                  '<span class="tag warm">FRAIL</span>' +
+                  '<p class="preview-scale">衰弱评估 · 示例结果</p>' +
+                  '<div class="preview-score"><strong>1</strong><span>/ 5 分</span></div>' +
+                  '<span class="level-chip">衰弱前期</span>' +
+                  '<div class="preview-rows">' +
+                    '<div class="preview-row"><span>疲劳</span><b>是</b></div>' +
+                    '<div class="preview-row"><span>爬楼、行走</span><b>不受限</b></div>' +
+                    '<div class="preview-row"><span>体重变化</span><b>未下降</b></div>' +
+                  '</div>' +
+                  '<div class="preview-note">页面只做评估提示，具体处置请医生结合临床确认。</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</section>' +
+        '</div>' +
+        '<section class="how" id="how">' +
+          '<div class="container">' +
+            '<div class="section-head"><p class="kicker">三步就够</p><h2 class="section-title">不用培训，照着点就行。</h2></div>' +
+            '<div class="steps">' +
+              '<div class="step"><div class="step-num">01 / 选量表</div><h3>从三张常用量表里选一张</h3><p>日常生活能力、压疮风险、衰弱评估，每张卡片都写清楚要问什么、要花多久。</p></div>' +
+              '<div class="step"><div class="step-num">02 / 点答案</div><h3>一次只回答一个问题</h3><p>每个选项都是完整的中文描述，点一下再进入下一题；可以随时回看上一题。</p></div>' +
+              '<div class="step"><div class="step-num">03 / 看结果</div><h3>自动出总分、分级和建议</h3><p>结果页列出每一题的得分，可复制文字，也可直接打印或另存为 PDF 交给医生。</p></div>' +
+            '</div>' +
+          '</div>' +
+        '</section>' +
+        '<section class="section" id="scaleSection">' +
+          '<div class="container">' +
+            '<div class="section-head">' +
+              '<p class="kicker">现在开始</p>' +
+              '<h2 class="section-title">选择一张量表</h2>' +
+              '<p class="section-desc">第一次用，可以点“看示例结果”，先看看结果长什么样。</p>' +
+            '</div>' +
+            '<div class="scale-grid">' + cards + '</div>' +
+          '</div>' +
+        '</section>' +
+        '<section class="container"><div class="scope">' +
+          '<div class="scope-box"><h3>它能做什么</h3><ul>' +
+            '<li>按标准题库逐题采集，避免漏项。</li>' +
+            '<li>自动计分、分级，并给出中文建议。</li>' +
+            '<li>结果可打印，也能复制为纯文字。</li>' +
+            '<li>全部在本机运行，不联网、不保存。</li>' +
+          '</ul></div>' +
+          '<div class="scope-box no"><h3>它不做什么</h3><ul>' +
+            '<li>不做诊断，也不替代医生判断。</li>' +
+            '<li>不提供停药、换药、调整用药建议。</li>' +
+            '<li>不保存患者姓名和作答记录。</li>' +
+            '<li>目前只有 3 张量表，其余 18 张还未实现。</li>' +
+          '</ul></div>' +
+        '</div></section>';
+
+      const startButton = document.getElementById("homeStart");
+      if (startButton) {
+        startButton.addEventListener("click", function () {
+          const section = document.getElementById("scaleSection");
+          if (section) { section.scrollIntoView({ behavior: "smooth", block: "start" }); }
+        });
+      }
+      document.querySelectorAll(".start-btn").forEach(function (button) {
+        button.addEventListener("click", function () { openScale(button.dataset.scale); });
+      });
+      document.querySelectorAll(".demo-btn").forEach(function (button) {
+        button.addEventListener("click", function () { runDemo(button.dataset.scale); });
+      });
+    }
+
+    function renderQuestion() {
+      state.view = "question";
+      const scale = state.scale;
+      const item = scale.items[state.index];
+      const total = scale.items.length;
+      const selected = state.answers[item.code] || "";
+      const percent = Math.round(((state.index + 1) / total) * 100);
+      const isLast = state.index === total - 1;
+      setHeader(true);
+      document.title = scale.short_name + " · 第 " + (state.index + 1) + " 题";
+
+      const options = item.options.map(function (option) {
+        const checked = selected === option.code;
+        return (
+          '<label class="option' + (checked ? " selected" : "") + '">' +
+            '<input type="radio" name="answer" value="' + esc(option.code) + '"' + (checked ? " checked" : "") + '>' +
+            '<span class="radio-dot" aria-hidden="true"></span>' +
+            '<span class="option-label">' + esc(option.label) + '</span>' +
+          '</label>'
+        );
+      }).join("");
+
+      app.innerHTML =
+        '<section class="page-shell">' +
+          '<div class="back-row">' +
+            '<button class="text-btn" id="questionHome" type="button">← 返回首页</button>' +
+            '<span class="tag">' + esc(scale.code.toUpperCase()) + '</span>' +
+          '</div>' +
+          '<div class="progress" aria-hidden="true"><span style="width:' + percent + '%"></span></div>' +
+          '<div class="question-card">' +
+            '<div class="question-top">' +
+              '<span class="question-number">问题 ' + (state.index + 1) + ' / ' + total + '</span>' +
+              (scale.demo_available
+                ? '<button class="text-btn" id="questionDemo" type="button">用示例答案看结果</button>'
+                : "") +
+            '</div>' +
+            '<h1 class="question-title" id="questionTitle">' + esc(item.label) + '</h1>' +
+            '<p class="question-hint">请选择最符合目前情况的一项，选好后点“' + (isLast ? "查看结果" : "下一题") + '”。</p>' +
+            '<div class="options" role="radiogroup" aria-labelledby="questionTitle">' + options + '</div>' +
+            '<p class="inline-error" id="questionError" role="alert"></p>' +
+          '</div>' +
+          '<div class="question-nav">' +
+            '<button class="btn ghost" id="prevBtn" type="button"' + (state.index === 0 ? " disabled" : "") + '>← 上一题</button>' +
+            '<button class="btn primary" id="nextBtn" type="button"' + (selected ? "" : " disabled") + '>' + (isLast ? "查看结果" : "下一题") + ' <span aria-hidden="true">→</span></button>' +
+          '</div>' +
+          '<p class="keyboard-hint">可用键盘方向键切换选项；点选答案后再进入下一题。</p>' +
+        '</section>';
+
+      const questionHome = document.getElementById("questionHome");
+      if (questionHome) { questionHome.addEventListener("click", goHome); }
+      const prev = document.getElementById("prevBtn");
+      if (prev) {
+        prev.addEventListener("click", function () {
+          if (state.index > 0) { state.index -= 1; renderQuestion(); }
+        });
+      }
+      const next = document.getElementById("nextBtn");
+      if (next) {
+        next.addEventListener("click", function () {
+          if (!state.answers[item.code]) {
+            const error = document.getElementById("questionError");
+            if (error) { error.textContent = "请先选择一项，再进入下一题。"; }
+            return;
+          }
+          if (isLast) { submitScale(scale, state.answers); return; }
+          state.index += 1;
+          renderQuestion();
+        });
+      }
+      const questionDemo = document.getElementById("questionDemo");
+      if (questionDemo) {
+        questionDemo.addEventListener("click", function () { runDemo(scale.code); });
+      }
+      document.querySelectorAll('input[name="answer"]').forEach(function (radio) {
+        radio.addEventListener("change", function () {
+          state.answers[item.code] = radio.value;
+          document.querySelectorAll(".option").forEach(function (label) {
+            const input = label.querySelector("input");
+            label.classList.toggle("selected", Boolean(input && input.checked));
+          });
+          const error = document.getElementById("questionError");
+          if (error) { error.textContent = ""; }
+          const nextButton = document.getElementById("nextBtn");
+          if (nextButton) { nextButton.disabled = false; }
+        });
+      });
+      const title = document.getElementById("questionTitle");
+      if (title) { title.scrollIntoView({ block: "nearest" }); }
+    }
+
+    async function submitScale(scale, answers) {
+      if (state.submitting) { return; }
+      state.submitting = true;
+      const next = document.getElementById("nextBtn");
+      if (next) {
+        next.disabled = true;
+        next.textContent = "正在计算…";
+      }
+      try {
+        const rows = Object.keys(answers).map(function (itemCode) {
+          return { item_code: itemCode, option_code: answers[itemCode] };
+        });
+        const response = await fetch("/api/score", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ scale_code: scale.code, answers: rows })
+        });
+        const payload = await response.json();
+        if (!response.ok || !payload.ok) {
+          throw new Error(payload.message || "计分失败，请稍后重试。");
+        }
+        state.scale = scale;
+        state.answers = Object.assign({}, answers);
+        state.result = payload.result;
+        state.report = payload.report;
+        renderResult();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "计分失败，请稍后重试。";
+        showToast(message, "error");
+        const button = document.getElementById("nextBtn");
+        if (button && document.body.contains(button)) {
+          button.disabled = !state.answers[state.scale.items[state.index].code];
+          button.textContent = state.index === state.scale.items.length - 1 ? "查看结果 →" : "下一题 →";
+        }
+      } finally {
+        state.submitting = false;
+      }
+    }
+
+    async function runDemo(code) {
+      const scale = state.scales.find(function (item) { return item.code === code; });
+      if (!scale || !scale.demo_available) {
+        showToast("这张量表的示例答案尚未准备好。", "error");
+        return;
+      }
+      await submitScale(scale, scale.demo_answers);
+    }
+
+    function renderResult() {
+      state.view = "result";
+      const result = state.result;
+      const scale = state.scale;
+      setHeader(true);
+      document.title = result.level_label + " · " + scale.short_name;
+
+      const rows = scale.items.map(function (item, index) {
+        const score = result.item_scores[item.code];
+        const max = result.item_max_scores[item.code];
+        const label = result.item_labels[item.code] || "未选择";
+        return (
+          '<li>' +
+            '<span class="num" aria-hidden="true">' + (index + 1) + '</span>' +
+            '<span class="copy"><strong>' + esc(item.label) + '</strong><span>' + esc(label) + '</span></span>' +
+            '<span class="points">' + esc(score) + ' / ' + esc(max) + ' 分</span>' +
+          '</li>'
+        );
+      }).join("");
+
+      app.innerHTML =
+        '<section class="result-page">' +
+          '<div class="result-banner">' +
+            '<span class="done-mark">评估完成</span>' +
+            '<span class="saved-note">本次结果只显示在当前页面，关闭后不会保存。</span>' +
+          '</div>' +
+          '<div class="result-hero">' +
+            '<div class="score-block">' +
+              '<span class="score-label">总分</span>' +
+              '<div class="score-number"><strong>' + esc(result.total) + '</strong><span>/ ' + esc(result.max_total) + ' 分</span></div>' +
+              '<span class="level-chip">' + esc(result.level_label) + '</span>' +
+            '</div>' +
+            '<div class="result-main">' +
+              '<h1>' + esc(scale.short_name) + '</h1>' +
+              '<p class="advice">' + esc(result.advice) + '</p>' +
+              '<p class="standard">依据：' + esc(result.standard_ref) + '</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="result-grid">' +
+            '<section class="panel">' +
+              '<h2>每一题的结果</h2>' +
+              '<ul class="breakdown">' + rows + '</ul>' +
+            '</section>' +
+            '<aside class="panel next-panel no-print">' +
+              '<h2>接下来</h2>' +
+              '<p>可以打印这一页，或把报告文字复制到病历、文档里。</p>' +
+              '<div class="result-actions">' +
+                '<button class="btn primary" id="printBtn" type="button">打印 / 另存为 PDF</button>' +
+                '<button class="btn ghost" id="copyBtn" type="button">复制报告文字</button>' +
+                '<button class="btn ghost" id="againBtn" type="button">重新评估这张量表</button>' +
+                '<button class="text-btn" id="chooseAnother" type="button">换一张量表</button>' +
+              '</div>' +
+            '</aside>' +
+          '</div>' +
+          '<p class="disclaimer">本结果只作评估提示，不作为诊断依据；具体处置请医生结合临床确认。系统不保存本次作答。</p>' +
+        '</section>';
+
+      const printButton = document.getElementById("printBtn");
+      if (printButton) { printButton.addEventListener("click", function () { window.print(); }); }
+      const copyButton = document.getElementById("copyBtn");
+      if (copyButton) { copyButton.addEventListener("click", copyReport); }
+      const again = document.getElementById("againBtn");
+      if (again) {
+        again.addEventListener("click", function () {
+          state.answers = {};
+          state.result = null;
+          state.index = 0;
+          renderQuestion();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      }
+      const another = document.getElementById("chooseAnother");
+      if (another) {
+        another.addEventListener("click", function () {
+          goHome();
+          window.setTimeout(function () {
+            const section = document.getElementById("scaleSection");
+            if (section) { section.scrollIntoView({ behavior: "smooth" }); }
+          }, 80);
+        });
+      }
+    }
+
+    async function copyReport() {
+      const text = state.report || "";
+      if (!text) { showToast("没有可复制的报告文字。", "error"); return; }
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.setAttribute("readonly", "");
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          const ok = document.execCommand("copy");
+          area.remove();
+          if (!ok) { throw new Error("复制失败"); }
+        }
+        showToast("报告文字已复制，可以粘贴到文档或病历里。");
+      } catch (error) {
+        showToast("复制没有成功，可以直接打印或用鼠标选中报告。", "error");
+      }
+    }
+
+    async function init() {
+      renderLoading();
+      try {
+        const response = await fetch("/api/scales");
+        if (!response.ok) { throw new Error("量表加载失败"); }
+        const data = await response.json();
+        state.scales = data.scales || [];
+        state.version = data.version || "";
+        if (!state.scales.length) { throw new Error("没有可用量表"); }
+        const footerVersion = document.getElementById("footerVersion");
+        if (footerVersion) { footerVersion.textContent = "v" + state.version; }
+
+        const params = new URLSearchParams(window.location.search);
+        const demo = params.get("demo");
+        const scale = params.get("scale");
+        renderHome();
+        if (demo && state.scales.some(function (item) { return item.code === demo; })) {
+          runDemo(demo);
+        } else if (scale && state.scales.some(function (item) { return item.code === scale; })) {
+          openScale(scale);
+        }
+      } catch (error) {
+        renderError();
+      }
+    }
+
+    brandHome.addEventListener("click", function () {
+      if (state.scales.length) { goHome(); }
+    });
+
+    init();
+  </script>
+</body>
+</html>

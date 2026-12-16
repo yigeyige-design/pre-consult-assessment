@@ -132,9 +132,32 @@ def check_r5() -> RuleResult:
     return _result("R5", missing, "四个核心模块均有测试", "缺少测试文件")
 
 
+def _allowed_imports() -> set[str]:
+    """标准库白名单；Python 3.9 没有 sys.stdlib_module_names 时退回当前用到的模块。"""
+    names = getattr(sys, "stdlib_module_names", None)
+    if names is not None:
+        return set(names) | {"app", "__future__"}
+    legacy = {
+        "argparse",
+        "ast",
+        "dataclasses",
+        "datetime",
+        "http",
+        "io",
+        "json",
+        "pathlib",
+        "re",
+        "sys",
+        "unittest",
+        "urllib",
+        "webbrowser",
+    }
+    return legacy | {"app", "__future__"}
+
+
 def check_r6() -> RuleResult:
     """R6：只允许标准库与 app 内部导入"""
-    allowed = set(sys.stdlib_module_names) | {"app", "__future__"}
+    allowed = _allowed_imports()
     hits: list[str] = []
     for path in _app_files():
         tree = ast.parse(_read(path))
