@@ -21,7 +21,7 @@
 
 老年人预问诊量表评估系统：把 WS/T 888—2026 附录 B 的 21 张量表做成"可采集、可计分、可出报告"的软件能力。
 
-**当前实现范围（v0.1.0，代码事实）**
+**当前实现范围（v0.2.0，代码事实）**
 
 | 能力 | 状态 | 位置 |
 | --- | --- | --- |
@@ -30,11 +30,12 @@
 | FRAIL 衰弱评估（5 项 0～5 分，3 档分级）题库与分级 | 已实现 | `app/scales.py` |
 | 通用计分引擎（校验、求和、分级） | 已实现 | `app/engine.py` |
 | 中文报告片段生成 | 已实现 | `app/report.py` |
-| 命令行入口（self-check / score / report / health / verify / list-scales / rule-check） | 已实现 | `app/cli.py` |
+| 命令行入口（self-check / score / report / health / web / verify / list-scales / rule-check） | 已实现 | `app/cli.py` |
 | 规则自检（把硬性规则变成可执行检查 R1～R9） | 已实现 | `app/selfcheck.py` |
 | 健康检查（版本 + 量表 + 规则扫描结论，支持 `--json`） | 已实现 | `app/health.py` |
+| 本地网页评估台（选量表 / 逐题作答 / 计分结果 / 打印 / 复制报告） | 已实现，复用现有引擎，不保存数据 | `app/web.py`、`app/static/index.html` |
 | NRS2002、MMSE 等其余 18 张量表 | **未实现**，不要假装已存在 | — |
-| 语音/对话采集、数据库、Web 接口、前端 | **未实现** | — |
+| 登录、数据库持久化、语音/对话采集、正式部署 | **未实现** | — |
 
 新增功能前先确认自己在"未实现"清单里，不要引用不存在的模块、函数或数据表。
 
@@ -62,15 +63,19 @@
 pre-consult-assessment/
 ├─ AGENT.md                     # 本文件：AI 编码契约（唯一事实来源）
 ├─ 项目构想总需求.md             # 需求事实来源（做不做、做到什么程度）
-├─ README.md                    # 三行起步说明，指向 AGENT.md
+├─ README.md                    # 大白话项目首页：能做什么、怎么用、怎么看懂
 ├─ .gitignore                   # 忽略 __pycache__、*.pyc、.venv、本地答案文件
 ├─ docs/
 │  ├─ 命令接口约定.md            # ★ 前后端/人机接口契约：命令、参数、输出、退出码
+│  ├─ 开发计划-网页评估台.md      # 本次网页功能的计划、边界与验收清单
+│  ├─ 项目说明-大白话版.md        # 给非技术同学的项目讲解：一句话、三个用法、答辩问答
 │  ├─ 实验记录.md                # AI 编码实验的步骤、命令与输出留档
+│  ├─ images/                   # README 与报告使用的界面截图
 │  └─ pr/                       # 单次 PR 的描述与评审留档
 │     ├─ PR-001-braden.md       # PR #1：Braden 量表
 │     ├─ PR-001-review.md       # PR #1：两轮评审记录
-│     └─ PR-005-frail.md        # PR #5：FRAIL 量表
+│     ├─ PR-005-frail.md        # PR #5：FRAIL 量表
+│     └─ PR-006-web-workbench.md # PR #6：网页评估台
 ├─ app/                         # 源码（import 前缀 app.*）
 │  ├─ __init__.py               # 版本号 __version__
 │  ├─ errors.py                 # 统一异常：ScoreError / InputError
@@ -80,6 +85,8 @@ pre-consult-assessment/
 │  ├─ report.py                 # 中文报告片段（只做文案，不写阈值）
 │  ├─ health.py                 # 健康检查：版本 + 量表 + 规则扫描结论（支持 --json）
 │  ├─ selfcheck.py              # 硬性规则扫描器
+│  ├─ web.py                    # 本地网页服务：题库接口 / 计分接口 / 静态首页
+│  ├─ static/index.html         # 单页网页：选量表 / 答题 / 结果 / 打印（原生 HTML/CSS/JS）
 │  └─ cli.py                    # 命令行入口（唯一允许 sys.exit 的地方）
 └─ tests/                       # 单元测试（标准库 unittest）
    ├─ __init__.py               # 使 tests 可被 unittest discover 以仓库根为顶层导入
@@ -91,12 +98,13 @@ pre-consult-assessment/
    ├─ test_frail.py             # FRAIL：题库结构、3 档边界、缺项、报告
    ├─ test_health.py            # 健康检查：模型、中文输出、退出码、JSON 契约
    ├─ test_report.py            # 报告：必备字段、合规措辞、禁用词
+   ├─ test_web.py               # 网页：页面、题库接口、计分接口与错误路径
    └─ test_cli.py               # CLI：退出码、输出、verify 汇总
 ```
 
 约定：
 
-- 单仓库、单语言，不引入 `backend/`、`frontend/` 拆分；需要 Web 时再加 `app/api/` 并在本文件登记。
+- 单仓库、单语言，不引入 `backend/`、`frontend/` 工程拆分；网页代码固定放在 `app/web.py` 与 `app/static/`，继续使用标准库，不新增构建步骤。
 - `app/` 内部只允许 `app.*` 相对导入（`from app.models import ...`），禁止 `sys.path.append` 之类黑魔法。
 - 测试与被测代码的对应关系保持 1:1（`app/x.py` ↔ `tests/test_x.py`）。
 
@@ -104,16 +112,19 @@ pre-consult-assessment/
 
 ## 4. 构建与启动命令（一条命令能跑起来）
 
-本项目**没有构建步骤**（纯源码）。三条命令覆盖全部日常操作：
+本项目**没有构建步骤**（纯源码）。日常操作只需记住“网页给使用者、命令行给自动化”：
 
 ```powershell
-# 1) 启动/冒烟：打印版本、可用量表、命令帮助（不依赖任何参数与文件）
+# 1) 启动网页评估台：浏览器里选量表、答题、看结果（Ctrl+C 停止）
+python -m app.cli web
+
+# 2) 启动/冒烟：打印版本、可用量表、命令帮助（不依赖任何参数与文件）
 python -m app.cli self-check
 
-# 2) 用内置演示数据跑一次完整链路（题库 → 计分 → 中文报告）
+# 3) 用内置演示数据跑一次完整链路（题库 → 计分 → 中文报告）
 python -m app.cli report --scale adl --demo
 
-# 3) 查看全部命令
+# 4) 查看全部命令
 python -m app.cli --help
 ```
 
@@ -205,6 +216,7 @@ python -m app.cli rule-check
 | 量表题库结构 | `app/scales.py` 的 `SCALE_REGISTRY` | 新增量表只加数据，不改引擎 |
 | 异常契约 | `app/errors.py` | `ScoreError` 表示业务/输入错误，CLI 统一映射为退出码 1 |
 | 健康检查结果结构（运维/CI 依赖的字段） | `app/health.py` 的 `HealthReport` 与 `to_payload()` | 增删字段属于破坏性变更，需同步 `docs/命令接口约定.md` 第 6 节与 `tests/test_health.py` |
+| 网页接口（`GET /api/scales`、`POST /api/score`） | `docs/命令接口约定.md` 第 7 节 | 改字段、状态码或错误结构时，同步改 `app/web.py`、页面与 `tests/test_web.py` |
 
 任何"新接口"都必须先落到上述文件，不允许只在代码里隐含约定。
 
@@ -266,5 +278,6 @@ python -m app.cli rule-check
 | v0.3.2 | PR #1 评审：新增 Braden 后，第 1 节实现范围、第 3 节测试清单未同步 | 第 1 节登记 Braden（B.16）并从"未实现"清单移除；第 3 节补 `tests/test_braden.py`；新增"分级依据与调整方式"注释要求 | 文档与代码事实一致，量表分级阈值可追溯到标准表号 |
 | v0.3.3 | 通读复核：health 上线后文档漂移未被 R9 拦住 | 第 3 节补齐 `app/health.py`、`tests/test_health.py`、`tests/fixtures/`、`docs/pr/`；第 8 节新增"文档示例输出漂移"坑；第 9 节登记健康检查结果结构；`docs/命令接口约定.md` 修正 health 输出为 6 行（删掉不存在的 `检查结论：通过`）、量表数改为 2 张、`verify` 示例项数改为 `N`、补 `--scale` 缺省与示例节选说明、纠正"无文件读写"的错误断言；`app/__init__.py` 文档字符串同步两张量表 | 文档示例与真实输出逐行一致；R9 查不到的示例漂移有了人工对照动作 |
 | v0.3.4 | 新增 FRAIL 衰弱评估量表（B.10） | 第 1 节登记 FRAIL 并从"未实现"清单移除；第 3 节补 `tests/test_frail.py`；README 与项目构想状态表同步三张量表 | 第二张"计划中"量表落地，文档与代码继续一致 |
+| v0.3.5 | 新增网页评估台（项目版本 v0.2.0） | 第 1 节登记网页能力与“不保存数据”边界；第 3 节补 `app/web.py`、`app/static/index.html`、`tests/test_web.py`、开发计划与截图目录；第 4 节补 `web` 启动命令；第 9 节登记网页接口；命令契约新增第 7 节；README 重写为大白话并嵌入界面截图；自检器为 Python 3.9 补导入白名单回退 | 使用者可以点选完成评估；网页与命令行继续共用同一计分引擎；文档与代码事实同步 |
 
 修订原则：任何一次违规，不能只改代码，必须回答"AGENT.md 里缺了什么"，并在同一次提交内补上。
