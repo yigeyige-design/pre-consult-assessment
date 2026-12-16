@@ -137,7 +137,7 @@ python -m app.cli verify
 5. 在 PR 里写清“改了什么、怎么验证、风险是什么”，完成至少一次审核。
 6. 合并回 `main`，删除功能分支；`main` 始终保持可运行。
 
-仓库首页、分支、提交、PR、审核和合并的截图会汇总到提交用的 Word 报告里。
+本次网页功能的完整记录见 [docs/pr/PR-006-web-workbench.md](docs/pr/PR-006-web-workbench.md)。仓库首页、分支、提交、PR、审核和合并的截图会汇总到提交用的 Word 报告里。
 
 ## 常见问题
 
