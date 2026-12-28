@@ -1,21 +1,27 @@
 """网页评估台测试：接口契约、计分复用与错误提示。"""
 
 import json
+import tempfile
 import threading
 import unittest
+from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
 
+from app.scale_store import BUILTIN_DEMO_ANSWERS, BUILTIN_SCALES
 from app.scales import DEMO_ANSWERS
+import app.scales as scales_module
 from app.web import create_server
 
 
 class WebServerCase(unittest.TestCase):
-    """启动一个只用本机回环地址的临时服务。"""
+    """启动一个只用本机回环地址的临时服务，并使用隔离的临时量表存储文件。"""
 
     @classmethod
     def setUpClass(cls):
-        cls.server = create_server("127.0.0.1", 0, quiet=True)
+        cls.temp_dir = tempfile.TemporaryDirectory()
+        cls.store_path = Path(cls.temp_dir.name) / "custom_scales.json"
+        cls.server = create_server("127.0.0.1", 0, quiet=True, store_path=cls.store_path)
         cls.port = cls.server.server_address[1]
         cls.base = f"http://127.0.0.1:{cls.port}"
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
@@ -27,6 +33,13 @@ class WebServerCase(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
         cls.thread.join(timeout=3)
+        scales_module.SCALE_REGISTRY.clear()
+        scales_module.SCALE_REGISTRY.update(BUILTIN_SCALES)
+        scales_module.DEMO_ANSWERS.clear()
+        scales_module.DEMO_ANSWERS.update(
+            {code: dict(answers) for code, answers in BUILTIN_DEMO_ANSWERS.items()}
+        )
+        cls.temp_dir.cleanup()
 
     def request(self, method, path, payload=None):
         """发送请求并返回（状态码、响应头、正文对象）。"""
@@ -188,6 +201,136 @@ class TestScoreInterface(WebServerCase):
         )
         self.assertEqual(status, 400)
         self.assertIn("不能超过", payload["message"])
+
+
+class TestScaleDefinitionsInterface(WebServerCase):
+    """量表编辑接口（CRUD + 恢复默认 + 校验）"""
+
+    def _custom_payload(self, code="sleep_web_test"):
+        return {
+            "code": code,
+            "name": "睡眠评估（接口测试）",
+            "short_name": "睡眠测试",
+            "summary": "用于验证网页端量表编辑接口。",
+            "standard_ref": "自定义测试量表",
+            "estimated_minutes": 1,
+            "items": [
+                {
+                    "code": f"{code}_q1",
+                    "label": "入睡是否困难",
+                    "required": True,
+                    "options": [
+                        {"code": "no", "label": "否", "score": 0},
+                        {"code": "yes", "label": "是", "score": 1},
+                    ],
+                }
+            ],
+            "levels": [
+                {"label": "正常", "min_score": 0, "max_score": 0, "advice": "建议保持规律作息。"},
+                {"label": "需关注", "min_score": 1, "max_score": 1, "advice": "提示需关注，建议请医师确认。"},
+            ],
+            "demo_answers": {f"{code}_q1": "yes"},
+        }
+
+    def test_list_definitions_includes_scores_and_levels(self):
+        payload = self.get_json("/api/scale-definitions")
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["scale_count"], 3)
+        frail = next(item for item in payload["scales"] if item["code"] == "frail")
+        self.assertTrue(frail["is_builtin"])
+        self.assertFalse(frail["can_delete"])
+        self.assertIn("score", frail["items"][0]["options"][0])
+        self.assertTrue(frail["levels"])
+
+    def test_create_update_score_and_delete_custom_scale(self):
+        status, created = self.post_json(
+            "/api/scale-definitions", self._custom_payload("sleep_web_test")
+        )
+        self.assertEqual(status, 201, created)
+        self.assertTrue(created["ok"])
+
+        # 新增量表立即可被 /api/scales 与 /api/score 使用
+        scales_list = self.get_json("/api/scales")
+        self.assertIn("sleep_web_test", [s["code"] for s in scales_list["scales"]])
+        score_status, score_res = self.post_json(
+            "/api/score",
+            {
+                "scale_code": "sleep_web_test",
+                "answers": [{"item_code": "sleep_web_test_q1", "option_code": "yes"}],
+            },
+        )
+        self.assertEqual(score_status, 200, score_res)
+        self.assertEqual(score_res["result"]["total"], 1)
+        self.assertEqual(score_res["result"]["level_label"], "需关注")
+
+        # 编辑自定义量表
+        updated_body = self._custom_payload("sleep_web_test")
+        updated_body["short_name"] = "睡眠测试（新版）"
+        put_status, put_res = self.post_json_method(
+            "PUT", "/api/scale-definitions/sleep_web_test", updated_body
+        )
+        self.assertEqual(put_status, 200, put_res)
+        self.assertEqual(put_res["scale"]["short_name"], "睡眠测试（新版）")
+
+        # 删除自定义量表
+        del_status, del_res = self.request_json("DELETE", "/api/scale-definitions/sleep_web_test")
+        self.assertEqual(del_status, 200, del_res)
+        self.assertEqual(del_res["deleted"], "sleep_web_test")
+
+        # 删除后查询返回 404
+        miss_status, _ = self.request_json("GET", "/api/scale-definitions/sleep_web_test")
+        self.assertEqual(miss_status, 404)
+
+    def test_edit_and_reset_builtin_scale(self):
+        detail = self.get_json("/api/scale-definitions/frail")["scale"]
+        detail["short_name"] = "衰弱评估（自定义）"
+        put_status, put_res = self.post_json_method(
+            "PUT", "/api/scale-definitions/frail", detail
+        )
+        self.assertEqual(put_status, 200, put_res)
+        self.assertTrue(put_res["scale"]["is_modified"])
+        self.assertTrue(put_res["scale"]["can_reset"])
+
+        # 内置量表不允许删除
+        del_status, del_res = self.request_json("DELETE", "/api/scale-definitions/frail")
+        self.assertEqual(del_status, 400)
+        self.assertIn("内置量表", del_res["message"])
+
+        # 恢复默认
+        reset_status, reset_res = self.post_json("/api/scale-definitions/frail/reset", {})
+        self.assertEqual(reset_status, 200, reset_res)
+        self.assertFalse(reset_res["scale"]["is_modified"])
+
+    def test_rejects_invalid_level_coverage_and_forbidden_word(self):
+        bad_gap = self._custom_payload("bad_gap_web")
+        bad_gap["levels"] = [
+            {"label": "正常", "min_score": 0, "max_score": 0, "advice": "建议保持。"},
+        ]
+        status, payload = self.post_json("/api/scale-definitions", bad_gap)
+        self.assertEqual(status, 400)
+        self.assertIn("最高总分", payload["message"])
+
+        bad_word = self._custom_payload("bad_word_web")
+        bad_word["levels"][1]["advice"] = "可直接确诊。"
+        status2, payload2 = self.post_json("/api/scale-definitions", bad_word)
+        self.assertEqual(status2, 400)
+        self.assertIn("禁用词", payload2["message"])
+
+    def test_editor_ui_elements_present_on_homepage(self):
+        status, _, body = self.request("GET", "/")
+        self.assertEqual(status, 200)
+        self.assertIn("管理量表", body)
+        self.assertIn("/api/scale-definitions", body)
+
+    def post_json_method(self, method, path, payload):
+        status, headers, body = self.request(method, path, payload)
+        self.assertIn("application/json", headers["Content-Type"])
+        return status, json.loads(body)
+
+    def request_json(self, method, path):
+        status, headers, body = self.request(method, path)
+        self.assertIn("application/json", headers["Content-Type"])
+        return status, json.loads(body)
 
 
 if __name__ == "__main__":

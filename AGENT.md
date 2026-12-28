@@ -33,7 +33,8 @@
 | 命令行入口（self-check / score / report / health / web / verify / list-scales / rule-check） | 已实现 | `app/cli.py` |
 | 规则自检（把硬性规则变成可执行检查 R1～R9） | 已实现 | `app/selfcheck.py` |
 | 健康检查（版本 + 量表 + 规则扫描结论，支持 `--json`） | 已实现 | `app/health.py` |
-| 本地网页评估台（选量表 / 逐题作答 / 计分结果 / 打印 / 复制报告） | 已实现，复用现有引擎，不保存数据 | `app/web.py`、`app/static/index.html` |
+| 本地网页评估台（选量表 / 逐题作答 / 计分结果 / 打印 / 复制报告） | 已实现，复用现有引擎，不保存作答 | `app/web.py`、`app/static/index.html` |
+| 网页量表管理与编辑（编辑现有量表、新增/删除自定义量表、恢复默认，本地 JSON 持久化） | 已实现，配置存 `data/custom_scales.json` | `app/scale_store.py`、`app/web.py`、`app/static/index.html` |
 | NRS2002、MMSE 等其余 18 张量表 | **未实现**，不要假装已存在 | — |
 | 登录、数据库持久化、语音/对话采集、正式部署 | **未实现** | — |
 
@@ -81,6 +82,7 @@ pre-consult-assessment/
 │  ├─ errors.py                 # 统一异常：ScoreError / InputError
 │  ├─ models.py                 # 数据结构：Option/Item/Scale/Level/Answer/ScoreResult
 │  ├─ scales.py                 # ★ 量表题库与分级阈值（唯一允许出现阈值的地方）
+│  ├─ scale_store.py            # 量表编辑、区间校验、恢复默认与本地 JSON 持久化
 │  ├─ engine.py                 # 计分引擎（只做流程与校验，不写阈值）
 │  ├─ report.py                 # 中文报告片段（只做文案，不写阈值）
 │  ├─ health.py                 # 健康检查：版本 + 量表 + 规则扫描结论（支持 --json）
@@ -93,6 +95,7 @@ pre-consult-assessment/
    ├─ fixtures/                 # 测试输入文件
    │  └─ scale_mismatch.json    # 量表编码与 --scale 不一致的用例数据
    ├─ test_scales.py            # 题库一致性：条目数、分值区间、选项唯一
+   ├─ test_scale_store.py       # 量表编辑：增删改、恢复默认、校验与持久化
    ├─ test_engine.py            # 计分与校验：满分/分级/缺失/重复/未知编码
    ├─ test_braden.py            # Braden：题库结构、5 档边界、缺项、报告
    ├─ test_frail.py             # FRAIL：题库结构、3 档边界、缺项、报告
@@ -216,7 +219,7 @@ python -m app.cli rule-check
 | 量表题库结构 | `app/scales.py` 的 `SCALE_REGISTRY` | 新增量表只加数据，不改引擎 |
 | 异常契约 | `app/errors.py` | `ScoreError` 表示业务/输入错误，CLI 统一映射为退出码 1 |
 | 健康检查结果结构（运维/CI 依赖的字段） | `app/health.py` 的 `HealthReport` 与 `to_payload()` | 增删字段属于破坏性变更，需同步 `docs/命令接口约定.md` 第 6 节与 `tests/test_health.py` |
-| 网页接口（`GET /api/scales`、`POST /api/score`） | `docs/命令接口约定.md` 第 7 节 | 改字段、状态码或错误结构时，同步改 `app/web.py`、页面与 `tests/test_web.py` |
+| 网页接口（`GET /api/scales`、`POST /api/score`、`/api/scale-definitions`） | `docs/命令接口约定.md` 第 7 节 | 改字段、状态码或错误结构时，同步改 `app/web.py`、`app/scale_store.py`、页面与 `tests/test_web.py` |
 
 任何"新接口"都必须先落到上述文件，不允许只在代码里隐含约定。
 

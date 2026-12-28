@@ -10,57 +10,66 @@ import json
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 from app import __version__
 from app.engine import load_answers, score
 from app.errors import InputError, ScoreError
 from app.models import ScoreResult
 from app.report import render_report
+from app.scale_store import DEFAULT_SCALE_COPY, ScaleStore
 from app.scales import DEMO_ANSWERS, SCALE_REGISTRY, get_scale
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 INDEX_PATH = STATIC_DIR / "index.html"
-MAX_BODY_BYTES = 64 * 1024
+MAX_BODY_BYTES = 256 * 1024
 SUBJECT_MAX_LENGTH = 40
+DEFINITIONS_PREFIX = "/api/scale-definitions"
 
-# 页面用语：只写给人看的简短介绍，不参与计分，也不复制任何阈值。
-SCALE_COPY: dict[str, tuple[str, str, int]] = {
-    "adl": (
-        "日常生活能力（ADL）",
-        "看看吃饭、洗澡、穿衣、如厕和行走这些日常小事，目前能做到什么程度。",
-        2,
-    ),
-    "braden": (
-        "压力性损伤风险（Braden）",
-        "从感知、潮湿、活动、移动、营养和摩擦剪切力六个方面，提示压疮风险。",
-        2,
-    ),
-    "frail": (
-        "衰弱评估（FRAIL）",
-        "用 5 个简单问题，快速看看疲劳、爬楼、行走、慢病和体重变化这些信号。",
-        1,
-    ),
-}
+# 页面用语：向后兼容外部直接引用的场景，真实文案默认与 scale_store 同步。
+SCALE_COPY: dict[str, tuple[str, str, int]] = dict(DEFAULT_SCALE_COPY)
 
 
-def create_server(host: str, port: int, quiet: bool = False) -> ThreadingHTTPServer:
+class PreConsultHTTPServer(ThreadingHTTPServer):
+    """挂载量表存储实例的本地 HTTP 服务。"""
+
+    def __init__(
+        self,
+        server_address: tuple[str, int],
+        request_handler_class: type[BaseHTTPRequestHandler],
+        scale_store: ScaleStore,
+    ) -> None:
+        self.scale_store = scale_store
+        super().__init__(server_address, request_handler_class)
+
+
+def create_server(
+    host: str,
+    port: int,
+    quiet: bool = False,
+    store_path: Path | None = None,
+    scale_store: ScaleStore | None = None,
+) -> ThreadingHTTPServer:
     """创建网页评估台服务，端口传 0 时由系统分配一个空闲端口。"""
+    store = scale_store if scale_store is not None else ScaleStore(path=store_path)
     handler = QuietWebRequestHandler if quiet else WebRequestHandler
-    server = ThreadingHTTPServer((host, port), handler)
+    server = PreConsultHTTPServer((host, port), handler, store)
     server.daemon_threads = True
     return server
 
 
-def build_scales_payload() -> dict:
+def build_scales_payload(scale_store: ScaleStore | None = None) -> dict:
     """返回页面所需的量表、题目、选项与演示答案；不提前暴露选项分值。"""
     scales: list[dict] = []
     for code in sorted(SCALE_REGISTRY):
         scale = SCALE_REGISTRY[code]
-        short_name, summary, minutes = SCALE_COPY.get(
-            code,
-            (scale.name, "逐题选择最符合的一项，系统会自动计分并给出提示。", 2),
-        )
+        if scale_store is not None:
+            short_name, summary, minutes = scale_store.get_copy(code)
+        else:
+            short_name, summary, minutes = SCALE_COPY.get(
+                code,
+                (scale.name, "逐题选择最符合的一项，系统会自动计分并给出提示。", 2),
+            )
         items = [
             {
                 "code": item.code,
@@ -131,9 +140,37 @@ def _result_payload(result: ScoreResult) -> dict:
 
 
 class WebRequestHandler(BaseHTTPRequestHandler):
-    """处理首页、题库接口与计分接口。"""
+    """处理首页、题库接口、量表编辑接口与计分接口。"""
 
     server_version = f"PreConsultWeb/{__version__}"
+
+    @property
+    def _store(self) -> ScaleStore:
+        server = self.server
+        if isinstance(server, PreConsultHTTPServer):
+            return server.scale_store
+        raise InputError("量表存储尚未初始化")
+
+    def _parse_definition_route(self, path: str) -> tuple[str, str]:
+        """解析 /api/scale-definitions 相关路径。
+
+        返回 (kind, code)：
+        - ("collection", "") 表示集合路径 /api/scale-definitions
+        - ("item", code) 表示单张量表 /api/scale-definitions/<code>
+        - ("reset", code) 表示重置内置量表 /api/scale-definitions/<code>/reset
+        - ("none", "") 表示不匹配
+        """
+        if path == DEFINITIONS_PREFIX:
+            return "collection", ""
+        if not path.startswith(DEFINITIONS_PREFIX + "/"):
+            return "none", ""
+        rest = path[len(DEFINITIONS_PREFIX) + 1 :]
+        parts = rest.split("/")
+        if len(parts) == 1 and parts[0]:
+            return "item", unquote(parts[0])
+        if len(parts) == 2 and parts[0] and parts[1] == "reset":
+            return "reset", unquote(parts[0])
+        return "none", ""
 
     def do_GET(self) -> None:
         path = urlparse(self.path).path
@@ -147,7 +184,34 @@ class WebRequestHandler(BaseHTTPRequestHandler):
                 )
             return
         if path == "/api/scales":
-            self._send_json(HTTPStatus.OK, build_scales_payload())
+            self._send_json(HTTPStatus.OK, build_scales_payload(self._store))
+            return
+        kind, code = self._parse_definition_route(path)
+        if kind == "collection":
+            scales = self._store.list_definitions()
+            self._send_json(
+                HTTPStatus.OK,
+                {
+                    "ok": True,
+                    "version": __version__,
+                    "scale_count": len(scales),
+                    "scales": scales,
+                },
+            )
+            return
+        if kind == "item":
+            try:
+                scale = self._store.get_definition(code)
+            except ScoreError as exc:
+                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "message": str(exc)})
+                return
+            self._send_json(HTTPStatus.OK, {"ok": True, "scale": scale})
+            return
+        if kind == "reset":
+            self._send_json(
+                HTTPStatus.METHOD_NOT_ALLOWED,
+                {"ok": False, "message": "这个地址只支持 POST 请求"},
+            )
             return
         if path == "/api/score":
             self._send_json(
@@ -163,20 +227,83 @@ class WebRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urlparse(self.path).path
-        if path != "/api/score":
-            if path == "/api/scales":
-                self._send_json(
-                    HTTPStatus.METHOD_NOT_ALLOWED,
-                    {"ok": False, "message": "这个地址只支持 GET 请求"},
-                )
-            else:
-                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "message": "接口不存在"})
+        if path == "/api/score":
+            try:
+                payload = self._read_json()
+                self._send_json(HTTPStatus.OK, score_payload(payload))
+            except (InputError, ScoreError) as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "message": str(exc)})
             return
-        try:
-            payload = self._read_json()
-            self._send_json(HTTPStatus.OK, score_payload(payload))
-        except (InputError, ScoreError) as exc:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "message": str(exc)})
+        kind, code = self._parse_definition_route(path)
+        if kind == "collection":
+            try:
+                payload = self._read_json()
+                created = self._store.create_scale(payload)
+                self._send_json(HTTPStatus.CREATED, {"ok": True, "scale": created})
+            except InputError as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "message": str(exc)})
+            return
+        if kind == "reset":
+            try:
+                reset_scale = self._store.reset_scale(code)
+                self._send_json(HTTPStatus.OK, {"ok": True, "scale": reset_scale})
+            except InputError as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "message": str(exc)})
+            return
+        if kind == "item":
+            self._send_json(
+                HTTPStatus.METHOD_NOT_ALLOWED,
+                {"ok": False, "message": "这个地址只支持 GET、PUT 或 DELETE 请求"},
+            )
+            return
+        if path == "/api/scales":
+            self._send_json(
+                HTTPStatus.METHOD_NOT_ALLOWED,
+                {"ok": False, "message": "这个地址只支持 GET 请求"},
+            )
+            return
+        self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "message": "接口不存在"})
+
+    def do_PUT(self) -> None:
+        path = urlparse(self.path).path
+        kind, code = self._parse_definition_route(path)
+        if kind == "item":
+            try:
+                payload = self._read_json()
+                updated = self._store.update_scale(code, payload)
+                self._send_json(HTTPStatus.OK, {"ok": True, "scale": updated})
+            except ScoreError as exc:
+                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "message": str(exc)})
+            except InputError as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "message": str(exc)})
+            return
+        if kind in ("collection", "reset") or path in ("/api/scales", "/api/score"):
+            self._send_json(
+                HTTPStatus.METHOD_NOT_ALLOWED,
+                {"ok": False, "message": "这个地址不支持 PUT 请求"},
+            )
+            return
+        self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "message": "接口不存在"})
+
+    def do_DELETE(self) -> None:
+        path = urlparse(self.path).path
+        kind, code = self._parse_definition_route(path)
+        if kind == "item":
+            try:
+                self._store.delete_scale(code)
+                self._send_json(HTTPStatus.OK, {"ok": True, "deleted": code})
+            except ScoreError as exc:
+                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "message": str(exc)})
+            except InputError as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "message": str(exc)})
+            return
+        if kind in ("collection", "reset") or path in ("/api/scales", "/api/score"):
+            self._send_json(
+                HTTPStatus.METHOD_NOT_ALLOWED,
+                {"ok": False, "message": "这个地址不支持 DELETE 请求"},
+            )
+            return
+        self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "message": "接口不存在"})
 
     def _read_json(self) -> object:
         content_length = self.headers.get("Content-Length", "")
