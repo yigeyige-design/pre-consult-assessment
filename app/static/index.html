@@ -38,7 +38,7 @@
       line-height: 1.65;
       -webkit-font-smoothing: antialiased;
     }
-    button, input { font: inherit; }
+    button, input, textarea, select { font: inherit; }
     button { cursor: pointer; }
     a { color: inherit; }
     ::selection { background: var(--primary-soft); }
@@ -148,7 +148,7 @@
       text-underline-offset: 4px;
     }
     .text-btn:hover { text-decoration-color: currentColor; }
-    button:focus-visible, a:focus-visible, input:focus-visible {
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
       outline: 3px solid rgba(217, 119, 6, 0.5);
       outline-offset: 3px;
     }
@@ -596,6 +596,267 @@
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
     .toast.error { background: #8f251c; }
 
+    /* 量表编辑视图 */
+    .btn.danger {
+      border-color: rgba(180, 35, 24, 0.28);
+      background: #fff5f4;
+      color: var(--danger);
+    }
+    .btn.danger:hover:not(:disabled) {
+      border-color: var(--danger);
+      background: #fee4e2;
+    }
+    .btn.xs {
+      min-height: 30px;
+      padding: 4px 10px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      font-weight: 680;
+    }
+    .editor-page {
+      width: min(1180px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 30px 0 80px;
+    }
+    .editor-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .editor-head h1 {
+      margin: 8px 0 6px;
+      font-size: clamp(1.75rem, 3vw, 2.3rem);
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+    }
+    .editor-head p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .editor-layout {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .editor-sidebar {
+      position: sticky;
+      top: 90px;
+      display: grid;
+      gap: 12px;
+      padding: 18px;
+      border: 1px solid rgba(23, 49, 44, 0.1);
+      border-radius: 20px;
+      background: var(--surface);
+      box-shadow: 0 12px 34px rgba(23, 49, 44, 0.05);
+    }
+    .editor-scale-list { display: grid; gap: 8px; }
+    .editor-scale-item {
+      display: grid;
+      gap: 5px;
+      width: 100%;
+      padding: 12px 13px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      color: var(--ink);
+      text-align: left;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+    .editor-scale-item:hover { border-color: rgba(15, 118, 110, 0.42); }
+    .editor-scale-item.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .editor-scale-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .editor-scale-item strong { font-size: 0.92rem; line-height: 1.35; }
+    .editor-scale-item span.meta { color: var(--muted); font-size: 0.77rem; }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 760;
+      white-space: nowrap;
+      background: rgba(23, 49, 44, 0.07);
+      color: var(--muted);
+    }
+    .status-badge.modified { background: var(--accent-soft); color: #8a4a05; }
+    .status-badge.custom { background: var(--primary-soft); color: var(--primary-dark); }
+    .status-badge.dirty { background: #fee4e2; color: var(--danger); }
+
+    .editor-main { display: grid; gap: 18px; min-width: 0; }
+    .editor-card {
+      padding: 24px;
+      border: 1px solid rgba(23, 49, 44, 0.1);
+      border-radius: 20px;
+      background: var(--surface);
+      box-shadow: 0 12px 34px rgba(23, 49, 44, 0.045);
+    }
+    .editor-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .editor-toolbar-title { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; min-width: 0; }
+    .editor-toolbar-title h2 { margin: 0; font-size: 1.28rem; line-height: 1.3; }
+    .editor-toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .editor-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 20px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(23, 49, 44, 0.08);
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .editor-summary b { color: var(--ink); font-weight: 740; }
+    .coverage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 700;
+    }
+    .coverage-pill.ok { background: var(--primary-soft); color: var(--primary-dark); }
+    .coverage-pill.warn { background: #fee4e2; color: var(--danger); }
+    .editor-error {
+      margin: 14px 0 0;
+      padding: 12px 14px;
+      border: 1px solid rgba(180, 35, 24, 0.25);
+      border-radius: 12px;
+      background: #fff5f4;
+      color: var(--danger);
+      font-size: 0.88rem;
+    }
+    .editor-confirm {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      padding: 13px 15px;
+      border: 1px solid rgba(217, 119, 6, 0.35);
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: #6b3f07;
+      font-size: 0.88rem;
+    }
+    .editor-confirm-actions { display: flex; gap: 8px; }
+    .editor-section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .editor-section-head h3 { margin: 0; font-size: 1.08rem; }
+    .editor-section-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .editor-hint { margin: 0 0 16px; color: var(--muted); font-size: 0.85rem; }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .field-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .field { display: grid; gap: 5px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+    .field input[type="text"],
+    .field input[type="number"],
+    .field textarea,
+    .field select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 0.92rem;
+    }
+    .field input[readonly] { background: rgba(23, 49, 44, 0.045); color: var(--muted); }
+    .field textarea { resize: vertical; min-height: 68px; line-height: 1.5; }
+    .checkbox-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding-top: 22px;
+      font-size: 0.88rem;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .checkbox-row input { width: 16px; height: 16px; accent-color: var(--primary); }
+
+    .editor-items, .editor-levels { display: grid; gap: 14px; }
+    .editor-item-card, .editor-level-card {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+    .subcard-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .subcard-index {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      letter-spacing: 0.04em;
+    }
+    .subcard-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .editor-options { display: grid; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(23, 49, 44, 0.14); }
+    .option-head-row, .option-edit-row {
+      display: grid;
+      grid-template-columns: minmax(90px, 0.9fr) minmax(140px, 1.8fr) 86px auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .option-head-row { color: var(--muted); font-size: 0.74rem; font-weight: 700; }
+    .option-edit-row input {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 0.86rem;
+    }
+    .option-footer { margin-top: 4px; }
+
+    @media (max-width: 900px) {
+      .editor-layout { grid-template-columns: 1fr; }
+      .editor-sidebar { position: static; }
+    }
+    @media (max-width: 620px) {
+      .editor-page { width: min(100% - 28px, 100%); }
+      .editor-card { padding: 18px; }
+      .field-grid, .field-grid.three { grid-template-columns: 1fr; }
+      .checkbox-row { padding-top: 4px; }
+      .option-head-row { display: none; }
+      .option-edit-row { grid-template-columns: 1fr 1fr; }
+      .option-edit-row .opt-label { grid-column: 1 / -1; }
+    }
+
     @media (max-width: 900px) {
       .hero { grid-template-columns: 1fr; gap: 48px; padding-top: 52px; }
       .preview-wrap { max-width: 520px; }
@@ -684,6 +945,7 @@
 
     const state = {
       scales: [],
+      definitions: [],
       version: "",
       view: "loading",
       scale: null,
@@ -691,7 +953,15 @@
       answers: {},
       result: null,
       report: "",
-      submitting: false
+      submitting: false,
+      editorDraft: null,
+      editorMode: "edit",
+      editorSelectedCode: "",
+      editorDirty: false,
+      editorError: "",
+      editorConfirm: "",
+      editorSaving: false,
+      editorLoading: false
     };
 
     const app = document.getElementById("app");
@@ -715,15 +985,34 @@
       }, 3200);
     }
 
-    function setHeader(showRestart) {
+    function setHeader(showRestart, inEditor) {
+      const manageBtn = inEditor
+        ? '<button class="btn small ghost" id="headerBackHome" type="button">返回评估台</button>'
+        : '<button class="btn small ghost" id="headerManage" type="button">管理量表</button>';
       headerActions.innerHTML =
-        '<span class="local-chip"><span class="local-dot"></span>本地运行 · 不保存数据</span>' +
-        (showRestart
+        '<span class="local-chip"><span class="local-dot"></span>本地运行 · 不保存作答</span>' +
+        manageBtn +
+        (showRestart && !inEditor
           ? '<button class="btn small ghost" id="headerRestart" type="button">重新开始</button>'
           : "");
-      if (showRestart) {
+      if (inEditor) {
+        document.getElementById("headerBackHome").addEventListener("click", leaveEditorToHome);
+      } else {
+        document.getElementById("headerManage").addEventListener("click", function () { openEditor(); });
+      }
+      if (showRestart && !inEditor) {
         document.getElementById("headerRestart").addEventListener("click", goHome);
       }
+    }
+
+    function leaveEditorToHome() {
+      if (state.view === "editor" && state.editorDirty) {
+        if (!window.confirm("当前量表还有未保存的修改，确定放弃并返回吗？")) { return; }
+      }
+      state.editorDirty = false;
+      state.editorConfirm = "";
+      state.editorError = "";
+      goHome();
     }
 
     function goHome() {
@@ -814,7 +1103,7 @@
                 '<a class="btn ghost large" href="#how">先看怎么用</a>' +
               '</div>' +
               '<ul class="trust-list">' +
-                '<li><span class="trust-check">✓</span>3 张常用量表</li>' +
+                '<li><span class="trust-check">✓</span>' + state.scales.length + ' 张可用量表</li>' +
                 '<li><span class="trust-check">✓</span>约 3 分钟完成</li>' +
                 '<li><span class="trust-check">✓</span>结果可打印</li>' +
               '</ul>' +
@@ -842,7 +1131,7 @@
           '<div class="container">' +
             '<div class="section-head"><p class="kicker">三步就够</p><h2 class="section-title">不用培训，照着点就行。</h2></div>' +
             '<div class="steps">' +
-              '<div class="step"><div class="step-num">01 / 选量表</div><h3>从三张常用量表里选一张</h3><p>日常生活能力、压疮风险、衰弱评估，每张卡片都写清楚要问什么、要花多久。</p></div>' +
+              '<div class="step"><div class="step-num">01 / 选量表</div><h3>从常用或自定义量表里选一张</h3><p>日常生活能力、压疮风险、衰弱评估，也支持在“管理量表”里编辑或新建量表。</p></div>' +
               '<div class="step"><div class="step-num">02 / 点答案</div><h3>一次只回答一个问题</h3><p>每个选项都是完整的中文描述，点一下再进入下一题；可以随时回看上一题。</p></div>' +
               '<div class="step"><div class="step-num">03 / 看结果</div><h3>自动出总分、分级和建议</h3><p>结果页列出每一题的得分，可复制文字，也可直接打印或另存为 PDF 交给医生。</p></div>' +
             '</div>' +
@@ -868,8 +1157,8 @@
           '<div class="scope-box no"><h3>它不做什么</h3><ul>' +
             '<li>不做诊断，也不替代医生判断。</li>' +
             '<li>不提供停药、换药、调整用药建议。</li>' +
-            '<li>不保存患者姓名和作答记录。</li>' +
-            '<li>目前只有 3 张量表，其余 18 张还未实现。</li>' +
+            '<li>不保存患者姓名和作答记录（量表编辑配置单独存在本机）。</li>' +
+            '<li>内置 3 张标准量表，其余 18 张标准量表还未实现。</li>' +
           '</ul></div>' +
         '</div></section>';
 
@@ -1133,6 +1422,828 @@
       }
     }
 
+    function cloneData(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function computeDraftStats(draft) {
+      let minTotal = 0;
+      let maxTotal = 0;
+      const items = draft && Array.isArray(draft.items) ? draft.items : [];
+      items.forEach(function (item) {
+        const scores = (item.options || [])
+          .map(function (opt) { return String(opt.score).trim(); })
+          .filter(function (text) { return /^-?\d+$/.test(text); })
+          .map(function (text) { return Number(text); });
+        if (scores.length) {
+          minTotal += Math.min.apply(null, scores);
+          maxTotal += Math.max.apply(null, scores);
+        }
+      });
+      const levels = draft && Array.isArray(draft.levels) ? draft.levels : [];
+      if (!levels.length) {
+        return { minTotal: minTotal, maxTotal: maxTotal, ok: false, message: "至少需要配置 1 个分级区间" };
+      }
+      const parsed = [];
+      for (let i = 0; i < levels.length; i += 1) {
+        const lvl = levels[i];
+        const minStr = String(lvl.min_score).trim();
+        const maxStr = String(lvl.max_score).trim();
+        if (!/^-?\d+$/.test(minStr) || !/^-?\d+$/.test(maxStr)) {
+          return { minTotal: minTotal, maxTotal: maxTotal, ok: false, message: "分级分值必须是整数" };
+        }
+        const lo = Number(minStr);
+        const hi = Number(maxStr);
+        if (lo > hi) {
+          return { minTotal: minTotal, maxTotal: maxTotal, ok: false, message: "分级「" + (lvl.label || "未命名") + "」最低分大于最高分" };
+        }
+        parsed.push({ label: lvl.label || ("分级 " + (i + 1)), lo: lo, hi: hi });
+      }
+      parsed.sort(function (a, b) { return a.lo - b.lo || a.hi - b.hi; });
+      if (parsed[0].lo !== minTotal) {
+        return { minTotal: minTotal, maxTotal: maxTotal, ok: false, message: "未覆盖最低总分 " + minTotal + " 分（当前从 " + parsed[0].lo + " 分起）" };
+      }
+      if (parsed[parsed.length - 1].hi !== maxTotal) {
+        return { minTotal: minTotal, maxTotal: maxTotal, ok: false, message: "未覆盖最高总分 " + maxTotal + " 分（当前到 " + parsed[parsed.length - 1].hi + " 分止）" };
+      }
+      for (let i = 1; i < parsed.length; i += 1) {
+        const prev = parsed[i - 1];
+        const curr = parsed[i];
+        if (curr.lo <= prev.hi) {
+          return { minTotal: minTotal, maxTotal: maxTotal, ok: false, message: "区间重叠：「" + prev.label + "」与「" + curr.label + "」" };
+        }
+        if (curr.lo > prev.hi + 1) {
+          const gapStart = prev.hi + 1;
+          const gapEnd = curr.lo - 1;
+          const gapText = gapStart === gapEnd ? (gapStart + " 分") : (gapStart + "～" + gapEnd + " 分");
+          return { minTotal: minTotal, maxTotal: maxTotal, ok: false, message: "区间空缺：" + gapText + " 未被覆盖" };
+        }
+      }
+      return { minTotal: minTotal, maxTotal: maxTotal, ok: true, message: "分级区间完整连续" };
+    }
+
+    function makeEmptyDraft() {
+      return {
+        code: "",
+        name: "",
+        short_name: "",
+        summary: "逐题选择最符合的一项，系统会自动计分并给出提示。",
+        standard_ref: "自定义量表",
+        estimated_minutes: 2,
+        is_builtin: false,
+        is_modified: false,
+        can_reset: false,
+        can_delete: false,
+        items: [
+          {
+            code: "item_1",
+            label: "第一题",
+            required: true,
+            options: [
+              { code: "opt_no", label: "无", score: 0 },
+              { code: "opt_yes", label: "有", score: 1 }
+            ]
+          }
+        ],
+        levels: [
+          { label: "低风险", min_score: 0, max_score: 0, advice: "目前未见明显异常，建议定期复评。" },
+          { label: "需关注", min_score: 1, max_score: 1, advice: "提示存在需关注情况，建议请医师结合临床确认。" }
+        ],
+        demo_answers: {}
+      };
+    }
+
+    async function fetchDefinitions() {
+      const response = await fetch("/api/scale-definitions");
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        throw new Error(data.message || "加载量表定义失败");
+      }
+      state.definitions = data.scales || [];
+    }
+
+    async function refreshScalesList() {
+      const response = await fetch("/api/scales");
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error("刷新评估量表失败");
+      }
+      state.scales = data.scales || [];
+      state.version = data.version || state.version;
+    }
+
+    async function openEditor(preferredCode) {
+      state.view = "editor";
+      state.editorLoading = true;
+      state.editorError = "";
+      state.editorConfirm = "";
+      setHeader(false, true);
+      document.title = "量表管理与编辑 · 网页评估台";
+      app.innerHTML =
+        '<section class="loading"><div class="loading-card">' +
+        '<div class="spinner" aria-hidden="true"></div>' +
+        '<h2>正在加载量表配置…</h2><p>请稍候。</p>' +
+        '</div></section>';
+      try {
+        await fetchDefinitions();
+        state.editorLoading = false;
+        const target = preferredCode && state.definitions.find(function (s) { return s.code === preferredCode; })
+          ? preferredCode
+          : (state.definitions[0] ? state.definitions[0].code : "");
+        if (target) {
+          selectEditorScale(target, true);
+        } else {
+          startNewScaleDraft(true);
+        }
+      } catch (error) {
+        state.editorLoading = false;
+        showToast(error instanceof Error ? error.message : "加载量表配置失败", "error");
+        renderHome();
+      }
+    }
+
+    function selectEditorScale(code, skipConfirm) {
+      if (!skipConfirm && state.editorDirty) {
+        if (!window.confirm("当前量表还有未保存的修改，确定切换吗？")) { return; }
+      }
+      const def = state.definitions.find(function (item) { return item.code === code; });
+      if (!def) { return; }
+      state.editorMode = "edit";
+      state.editorSelectedCode = def.code;
+      state.editorDraft = cloneData(def);
+      state.editorDirty = false;
+      state.editorError = "";
+      state.editorConfirm = "";
+      renderEditor();
+    }
+
+    function startNewScaleDraft(skipConfirm) {
+      if (!skipConfirm && state.editorDirty) {
+        if (!window.confirm("当前量表还有未保存的修改，确定新建量表吗？")) { return; }
+      }
+      state.editorMode = "create";
+      state.editorSelectedCode = "";
+      state.editorDraft = makeEmptyDraft();
+      state.editorDirty = false;
+      state.editorError = "";
+      state.editorConfirm = "";
+      renderEditor();
+    }
+
+    function updateEditorSummaryDOM() {
+      const draft = state.editorDraft;
+      if (!draft) { return; }
+      const stats = computeDraftStats(draft);
+      const countEl = document.getElementById("editorItemCount");
+      const rangeEl = document.getElementById("editorScoreRange");
+      const covEl = document.getElementById("editorCoverage");
+      const dirtyEl = document.getElementById("editorDirtyBadge");
+      if (countEl) { countEl.textContent = String((draft.items || []).length); }
+      if (rangeEl) { rangeEl.textContent = stats.minTotal + "～" + stats.maxTotal + " 分"; }
+      if (covEl) {
+        covEl.className = "coverage-pill " + (stats.ok ? "ok" : "warn");
+        covEl.textContent = (stats.ok ? "✓ " : "⚠ ") + stats.message;
+      }
+      if (dirtyEl) {
+        dirtyEl.style.display = state.editorDirty ? "inline-flex" : "none";
+      }
+    }
+
+    function markEditorDirty() {
+      state.editorDirty = true;
+      updateEditorSummaryDOM();
+    }
+
+    function syncDraftToPayload(draft) {
+      const minutesStr = String(draft.estimated_minutes).trim();
+      if (!/^\d+$/.test(minutesStr)) {
+        throw new Error("预计耗时（分钟）必须是正整数");
+      }
+      const items = (draft.items || []).map(function (item, idx) {
+        const options = (item.options || []).map(function (opt, oidx) {
+          const scoreStr = String(opt.score).trim();
+          if (!/^-?\d+$/.test(scoreStr)) {
+            throw new Error("第 " + (idx + 1) + " 题第 " + (oidx + 1) + " 个选项的分值必须是整数");
+          }
+          return {
+            code: String(opt.code || "").trim(),
+            label: String(opt.label || "").trim(),
+            score: Number(scoreStr)
+          };
+        });
+        return {
+          code: String(item.code || "").trim(),
+          label: String(item.label || "").trim(),
+          required: Boolean(item.required),
+          options: options
+        };
+      });
+      const levels = (draft.levels || []).map(function (lvl, idx) {
+        const minStr = String(lvl.min_score).trim();
+        const maxStr = String(lvl.max_score).trim();
+        if (!/^-?\d+$/.test(minStr) || !/^-?\d+$/.test(maxStr)) {
+          throw new Error("第 " + (idx + 1) + " 个分级的分值范围必须是整数");
+        }
+        return {
+          label: String(lvl.label || "").trim(),
+          min_score: Number(minStr),
+          max_score: Number(maxStr),
+          advice: String(lvl.advice || "").trim()
+        };
+      });
+      const demoAnswers = {};
+      const validOptionsByItem = {};
+      items.forEach(function (item) {
+        validOptionsByItem[item.code] = {};
+        item.options.forEach(function (opt) {
+          if (opt.code) { validOptionsByItem[item.code][opt.code] = true; }
+        });
+      });
+      Object.keys(draft.demo_answers || {}).forEach(function (itemCode) {
+        const optCode = draft.demo_answers[itemCode];
+        if (optCode && validOptionsByItem[itemCode] && validOptionsByItem[itemCode][optCode]) {
+          demoAnswers[itemCode] = optCode;
+        }
+      });
+      return {
+        code: String(draft.code || "").trim(),
+        name: String(draft.name || "").trim(),
+        short_name: String(draft.short_name || "").trim(),
+        summary: String(draft.summary || "").trim(),
+        standard_ref: String(draft.standard_ref || "").trim(),
+        estimated_minutes: Number(minutesStr),
+        items: items,
+        levels: levels,
+        demo_answers: demoAnswers
+      };
+    }
+
+    async function saveEditorScale() {
+      if (state.editorSaving || !state.editorDraft) { return; }
+      state.editorError = "";
+      let payload;
+      try {
+        payload = syncDraftToPayload(state.editorDraft);
+      } catch (err) {
+        state.editorError = err instanceof Error ? err.message : "表单数据不合法";
+        renderEditor();
+        return;
+      }
+      state.editorSaving = true;
+      const saveBtn = document.getElementById("editorSaveBtn");
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = "正在保存…";
+      }
+      try {
+        const isCreate = state.editorMode === "create";
+        const url = isCreate
+          ? "/api/scale-definitions"
+          : "/api/scale-definitions/" + encodeURIComponent(state.editorSelectedCode);
+        const response = await fetch(url, {
+          method: isCreate ? "POST" : "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (!response.ok || !data.ok) {
+          throw new Error(data.message || "保存失败，请检查表单内容");
+        }
+        await Promise.all([fetchDefinitions(), refreshScalesList()]);
+        state.editorMode = "edit";
+        state.editorSelectedCode = data.scale.code;
+        state.editorDraft = cloneData(data.scale);
+        state.editorDirty = false;
+        state.editorConfirm = "";
+        showToast(isCreate ? "已新增量表并保存到本机。" : "量表已保存，新评估会立即生效。");
+        renderEditor();
+      } catch (err) {
+        state.editorError = err instanceof Error ? err.message : "保存失败，请稍后重试。";
+        renderEditor();
+      } finally {
+        state.editorSaving = false;
+      }
+    }
+
+    async function confirmResetScale() {
+      if (!state.editorSelectedCode) { return; }
+      state.editorError = "";
+      try {
+        const response = await fetch(
+          "/api/scale-definitions/" + encodeURIComponent(state.editorSelectedCode) + "/reset",
+          { method: "POST" }
+        );
+        const data = await response.json();
+        if (!response.ok || !data.ok) {
+          throw new Error(data.message || "恢复默认失败");
+        }
+        await Promise.all([fetchDefinitions(), refreshScalesList()]);
+        state.editorDraft = cloneData(data.scale);
+        state.editorDirty = false;
+        state.editorConfirm = "";
+        showToast("已恢复为标准内置默认定义。");
+        renderEditor();
+      } catch (err) {
+        state.editorError = err instanceof Error ? err.message : "恢复默认失败";
+        state.editorConfirm = "";
+        renderEditor();
+      }
+    }
+
+    async function confirmDeleteScale() {
+      if (!state.editorSelectedCode) { return; }
+      state.editorError = "";
+      const deletedCode = state.editorSelectedCode;
+      try {
+        const response = await fetch(
+          "/api/scale-definitions/" + encodeURIComponent(deletedCode),
+          { method: "DELETE" }
+        );
+        const data = await response.json();
+        if (!response.ok || !data.ok) {
+          throw new Error(data.message || "删除量表失败");
+        }
+        await Promise.all([fetchDefinitions(), refreshScalesList()]);
+        state.editorDirty = false;
+        state.editorConfirm = "";
+        showToast("已删除自定义量表「" + deletedCode + "」。");
+        if (state.definitions.length) {
+          selectEditorScale(state.definitions[0].code, true);
+        } else {
+          startNewScaleDraft(true);
+        }
+      } catch (err) {
+        state.editorError = err instanceof Error ? err.message : "删除量表失败";
+        state.editorConfirm = "";
+        renderEditor();
+      }
+    }
+
+    function nextUniqueItemCode(items) {
+      const existing = {};
+      items.forEach(function (item) { existing[item.code] = true; });
+      let n = items.length + 1;
+      const prefix = (state.editorDraft && state.editorDraft.code ? state.editorDraft.code : "item")
+        .replace(/[^a-zA-Z0-9_-]/g, "_");
+      while (existing[prefix + "_q" + n]) { n += 1; }
+      return prefix + "_q" + n;
+    }
+
+    function nextUniqueOptionCode(options) {
+      const existing = {};
+      options.forEach(function (opt) { existing[opt.code] = true; });
+      let n = options.length + 1;
+      while (existing["opt_" + n]) { n += 1; }
+      return "opt_" + n;
+    }
+
+    function renderEditor() {
+      state.view = "editor";
+      setHeader(false, true);
+      const draft = state.editorDraft;
+      const isCreate = state.editorMode === "create";
+      const stats = computeDraftStats(draft);
+      document.title = (isCreate ? "新建量表" : ("编辑 " + (draft.short_name || draft.code))) + " · 网页评估台";
+
+      const sidebarItems = state.definitions.map(function (def) {
+        const active = !isCreate && def.code === state.editorSelectedCode;
+        const badge = def.is_builtin
+          ? (def.is_modified ? '<span class="status-badge modified">已修改</span>' : '<span class="status-badge">内置</span>')
+          : '<span class="status-badge custom">自定义</span>';
+        return (
+          '<button class="editor-scale-item' + (active ? " active" : "") + '" type="button" data-select-code="' + esc(def.code) + '">' +
+            '<div class="editor-scale-item-top">' +
+              '<strong>' + esc(def.short_name || def.name) + '</strong>' +
+              badge +
+            '</div>' +
+            '<span class="meta">' + esc(def.code.toUpperCase()) + ' · ' + def.question_count + ' 题 · ' + def.min_total + '–' + def.max_total + ' 分</span>' +
+          '</button>'
+        );
+      }).join("");
+
+      const statusBadge = isCreate
+        ? '<span class="status-badge custom">新建草稿</span>'
+        : (draft.is_builtin
+            ? (draft.is_modified ? '<span class="status-badge modified">内置 · 已修改</span>' : '<span class="status-badge">内置标准</span>')
+            : '<span class="status-badge custom">自定义量表</span>');
+
+      let confirmHtml = "";
+      if (state.editorConfirm === "reset") {
+        confirmHtml =
+          '<div class="editor-confirm">' +
+            '<span>确定将内置量表「' + esc(draft.code) + '」恢复为标准默认定义吗？当前修改将被覆盖。</span>' +
+            '<div class="editor-confirm-actions">' +
+              '<button class="btn xs ghost" id="confirmCancelBtn" type="button">取消</button>' +
+              '<button class="btn xs primary" id="confirmResetBtn" type="button">确认恢复</button>' +
+            '</div>' +
+          '</div>';
+      } else if (state.editorConfirm === "delete") {
+        confirmHtml =
+          '<div class="editor-confirm">' +
+            '<span>确定永久删除自定义量表「' + esc(draft.code) + '」吗？此操作不可撤销。</span>' +
+            '<div class="editor-confirm-actions">' +
+              '<button class="btn xs ghost" id="confirmCancelBtn" type="button">取消</button>' +
+              '<button class="btn xs danger" id="confirmDeleteBtn" type="button">确认删除</button>' +
+            '</div>' +
+          '</div>';
+      }
+
+      const itemsHtml = draft.items.map(function (item, idx) {
+        const selectedDemo = (draft.demo_answers && draft.demo_answers[item.code]) || "";
+        const demoOptions = '<option value="">不设置</option>' + item.options.map(function (opt) {
+          return '<option value="' + esc(opt.code) + '"' + (selectedDemo === opt.code ? " selected" : "") + '>' + esc(opt.label || opt.code) + '（' + esc(opt.score) + ' 分）</option>';
+        }).join("");
+
+        const optsHtml = item.options.map(function (opt, oidx) {
+          return (
+            '<div class="option-edit-row">' +
+              '<input type="text" value="' + esc(opt.code) + '" data-item="' + idx + '" data-opt="' + oidx + '" data-opt-field="code" placeholder="编码">' +
+              '<input class="opt-label" type="text" value="' + esc(opt.label) + '" data-item="' + idx + '" data-opt="' + oidx + '" data-opt-field="label" placeholder="选项文案">' +
+              '<input type="number" step="1" value="' + esc(opt.score) + '" data-item="' + idx + '" data-opt="' + oidx + '" data-opt-field="score" placeholder="分值">' +
+              '<button class="btn xs ghost del-opt-btn" type="button" data-item="' + idx + '" data-opt="' + oidx + '"' + (item.options.length <= 2 ? " disabled" : "") + '>删除</button>' +
+            '</div>'
+          );
+        }).join("");
+
+        return (
+          '<article class="editor-item-card">' +
+            '<div class="subcard-head">' +
+              '<span class="subcard-index">第 ' + (idx + 1) + ' 题</span>' +
+              '<div class="subcard-actions">' +
+                '<button class="btn xs ghost move-item-btn" type="button" data-item="' + idx + '" data-dir="-1"' + (idx === 0 ? " disabled" : "") + '>上移</button>' +
+                '<button class="btn xs ghost move-item-btn" type="button" data-item="' + idx + '" data-dir="1"' + (idx === draft.items.length - 1 ? " disabled" : "") + '>下移</button>' +
+                '<button class="btn xs danger del-item-btn" type="button" data-item="' + idx + '"' + (draft.items.length <= 1 ? " disabled" : "") + '>删除本题</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="field-grid">' +
+              '<div class="field">' +
+                '<label>题目编码</label>' +
+                '<input type="text" value="' + esc(item.code) + '" data-item="' + idx + '" data-item-field="code" placeholder="如 adl_eat">' +
+              '</div>' +
+              '<div class="field">' +
+                '<label>示例答案（可选）</label>' +
+                '<select data-item-demo="' + idx + '">' + demoOptions + '</select>' +
+              '</div>' +
+              '<div class="field full">' +
+                '<label>题干内容</label>' +
+                '<input type="text" value="' + esc(item.label) + '" data-item="' + idx + '" data-item-field="label" placeholder="请输入问题内容">' +
+              '</div>' +
+            '</div>' +
+            '<div class="editor-options">' +
+              '<div class="option-head-row"><span>选项编码</span><span>选项文案</span><span>分值</span><span></span></div>' +
+              optsHtml +
+              '<div class="option-footer">' +
+                '<button class="btn xs ghost add-opt-btn" type="button" data-item="' + idx + '">+ 添加选项</button>' +
+              '</div>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join("");
+
+      const levelsHtml = draft.levels.map(function (lvl, idx) {
+        return (
+          '<article class="editor-level-card">' +
+            '<div class="subcard-head">' +
+              '<span class="subcard-index">分级 ' + (idx + 1) + '</span>' +
+              '<div class="subcard-actions">' +
+                '<button class="btn xs ghost move-level-btn" type="button" data-level="' + idx + '" data-dir="-1"' + (idx === 0 ? " disabled" : "") + '>上移</button>' +
+                '<button class="btn xs ghost move-level-btn" type="button" data-level="' + idx + '" data-dir="1"' + (idx === draft.levels.length - 1 ? " disabled" : "") + '>下移</button>' +
+                '<button class="btn xs danger del-level-btn" type="button" data-level="' + idx + '"' + (draft.levels.length <= 1 ? " disabled" : "") + '>删除分级</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="field-grid three">' +
+              '<div class="field">' +
+                '<label>分级名称</label>' +
+                '<input type="text" value="' + esc(lvl.label) + '" data-level="' + idx + '" data-level-field="label" placeholder="例如：轻度风险">' +
+              '</div>' +
+              '<div class="field">' +
+                '<label>最低分</label>' +
+                '<input type="number" step="1" value="' + esc(lvl.min_score) + '" data-level="' + idx + '" data-level-field="min_score">' +
+              '</div>' +
+              '<div class="field">' +
+                '<label>最高分</label>' +
+                '<input type="number" step="1" value="' + esc(lvl.max_score) + '" data-level="' + idx + '" data-level-field="max_score">' +
+              '</div>' +
+              '<div class="field full">' +
+                '<label>建议说明</label>' +
+                '<textarea data-level="' + idx + '" data-level-field="advice" placeholder="请使用“提示 / 建议 / 请医师确认”等合规措辞">' + esc(lvl.advice) + '</textarea>' +
+              '</div>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join("");
+
+      app.innerHTML =
+        '<section class="editor-page">' +
+          '<div class="editor-head">' +
+            '<div>' +
+              '<button class="text-btn" id="editorBackBtn" type="button">← 返回评估台</button>' +
+              '<h1>量表管理与编辑</h1>' +
+              '<p>修改后的量表会保存到本机 data/custom_scales.json，重启服务后保留；内置量表可随时恢复默认。</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="editor-layout">' +
+            '<aside class="editor-sidebar">' +
+              '<button class="btn primary" id="newScaleBtn" type="button">+ 新建量表</button>' +
+              '<div class="editor-scale-list">' + sidebarItems + '</div>' +
+            '</aside>' +
+            '<div class="editor-main">' +
+              '<section class="editor-card">' +
+                '<div class="editor-toolbar">' +
+                  '<div class="editor-toolbar-title">' +
+                    '<h2>' + esc(isCreate ? "新建自定义量表" : (draft.short_name || draft.name || draft.code)) + '</h2>' +
+                    statusBadge +
+                    '<span class="status-badge dirty" id="editorDirtyBadge" style="display:' + (state.editorDirty ? "inline-flex" : "none") + '">未保存</span>' +
+                  '</div>' +
+                  '<div class="editor-toolbar-actions">' +
+                    (!isCreate ? '<button class="btn small ghost" id="editorTryBtn" type="button">试评此量表</button>' : "") +
+                    (!isCreate && draft.can_reset ? '<button class="btn small ghost" id="editorResetBtn" type="button">恢复默认</button>' : "") +
+                    (!isCreate && draft.can_delete ? '<button class="btn small danger" id="editorDeleteBtn" type="button">删除量表</button>' : "") +
+                    '<button class="btn small primary" id="editorSaveBtn" type="button">' + (isCreate ? "创建并保存" : "保存修改") + '</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="editor-summary">' +
+                  '<span>题目数：<b id="editorItemCount">' + draft.items.length + '</b> 题</span>' +
+                  '<span>理论总分：<b id="editorScoreRange">' + stats.minTotal + '～' + stats.maxTotal + ' 分</b></span>' +
+                  '<span class="coverage-pill ' + (stats.ok ? "ok" : "warn") + '" id="editorCoverage">' + (stats.ok ? "✓ " : "⚠ ") + esc(stats.message) + '</span>' +
+                '</div>' +
+                (state.editorError ? '<p class="editor-error" role="alert">' + esc(state.editorError) + '</p>' : "") +
+                confirmHtml +
+              '</section>' +
+              '<section class="editor-card">' +
+                '<div class="editor-section-head"><h3>基本信息</h3></div>' +
+                '<div class="field-grid">' +
+                  '<div class="field">' +
+                    '<label>量表编码（小写字母开头，创建后不可修改）</label>' +
+                    '<input type="text" data-meta-field="code" value="' + esc(draft.code) + '" placeholder="例如：sleep_check"' + (isCreate ? "" : " readonly") + '>' +
+                  '</div>' +
+                  '<div class="field">' +
+                    '<label>预计耗时（分钟）</label>' +
+                    '<input type="number" min="1" max="60" step="1" data-meta-field="estimated_minutes" value="' + esc(draft.estimated_minutes) + '">' +
+                  '</div>' +
+                  '<div class="field">' +
+                    '<label>完整名称</label>' +
+                    '<input type="text" data-meta-field="name" value="' + esc(draft.name) + '" placeholder="例如：睡眠质量简易评估量表">' +
+                  '</div>' +
+                  '<div class="field">' +
+                    '<label>首页卡片简称</label>' +
+                    '<input type="text" data-meta-field="short_name" value="' + esc(draft.short_name) + '" placeholder="例如：睡眠评估">' +
+                  '</div>' +
+                  '<div class="field full">' +
+                    '<label>标准来源</label>' +
+                    '<input type="text" data-meta-field="standard_ref" value="' + esc(draft.standard_ref) + '" placeholder="例如：WS/T 888—2026 附录B 或 自定义量表">' +
+                  '</div>' +
+                  '<div class="field full">' +
+                    '<label>卡片简短说明</label>' +
+                    '<textarea data-meta-field="summary" placeholder="用一句话告诉评估者这张量表看什么">' + esc(draft.summary) + '</textarea>' +
+                  '</div>' +
+                '</div>' +
+              '</section>' +
+              '<section class="editor-card">' +
+                '<div class="editor-section-head">' +
+                  '<h3>题目与选项（' + draft.items.length + ' 题）</h3>' +
+                  '<button class="btn small ghost" id="addItemBtn" type="button">+ 添加题目</button>' +
+                '</div>' +
+                '<p class="editor-hint">每道题至少需要 2 个选项，且题目编码与同题选项编码均须唯一。分值支持整数，修改后会实时重算理论总分范围。</p>' +
+                '<div class="editor-items">' + itemsHtml + '</div>' +
+              '</section>' +
+              '<section class="editor-card">' +
+                '<div class="editor-section-head">' +
+                  '<h3>分级区间与建议（' + draft.levels.length + ' 档）</h3>' +
+                  '<div class="editor-section-head-actions">' +
+                    '<button class="btn small ghost" id="sortLevelsBtn" type="button">按最低分排序</button>' +
+                    '<button class="btn small ghost" id="addLevelBtn" type="button">+ 添加分级</button>' +
+                  '</div>' +
+                '</div>' +
+                '<p class="editor-hint">分级区间必须连续覆盖全部理论总分且互不重叠。建议说明不得出现“确诊”“诊断为”“停药”“调整用药”等措辞。</p>' +
+                '<div class="editor-levels">' + levelsHtml + '</div>' +
+              '</section>' +
+            '</div>' +
+          '</div>' +
+        '</section>';
+
+      // 事件绑定
+      document.getElementById("editorBackBtn").addEventListener("click", leaveEditorToHome);
+      document.getElementById("newScaleBtn").addEventListener("click", function () { startNewScaleDraft(false); });
+      document.getElementById("editorSaveBtn").addEventListener("click", saveEditorScale);
+
+      const tryBtn = document.getElementById("editorTryBtn");
+      if (tryBtn) {
+        tryBtn.addEventListener("click", function () {
+          if (state.editorDirty) {
+            if (!window.confirm("当前修改尚未保存，试评将使用已保存版本。确定继续吗？")) { return; }
+          }
+          state.editorDirty = false;
+          openScale(state.editorSelectedCode);
+        });
+      }
+      const resetBtn = document.getElementById("editorResetBtn");
+      if (resetBtn) {
+        resetBtn.addEventListener("click", function () {
+          state.editorConfirm = "reset";
+          renderEditor();
+        });
+      }
+      const deleteBtn = document.getElementById("editorDeleteBtn");
+      if (deleteBtn) {
+        deleteBtn.addEventListener("click", function () {
+          state.editorConfirm = "delete";
+          renderEditor();
+        });
+      }
+      const cancelConfirm = document.getElementById("confirmCancelBtn");
+      if (cancelConfirm) {
+        cancelConfirm.addEventListener("click", function () {
+          state.editorConfirm = "";
+          renderEditor();
+        });
+      }
+      const confirmResetBtn = document.getElementById("confirmResetBtn");
+      if (confirmResetBtn) { confirmResetBtn.addEventListener("click", confirmResetScale); }
+      const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
+      if (confirmDeleteBtn) { confirmDeleteBtn.addEventListener("click", confirmDeleteScale); }
+
+      document.querySelectorAll("[data-select-code]").forEach(function (btn) {
+        btn.addEventListener("click", function () { selectEditorScale(btn.dataset.selectCode, false); });
+      });
+
+      document.querySelectorAll("[data-meta-field]").forEach(function (el) {
+        el.addEventListener("input", function () {
+          draft[el.dataset.metaField] = el.value;
+          markEditorDirty();
+        });
+      });
+
+      document.querySelectorAll("[data-item-field]").forEach(function (el) {
+        el.addEventListener("input", function () {
+          const itemIdx = Number(el.dataset.item);
+          const field = el.dataset.itemField;
+          if (field === "code") {
+            const oldCode = draft.items[itemIdx].code;
+            const newCode = el.value;
+            if (draft.demo_answers && Object.prototype.hasOwnProperty.call(draft.demo_answers, oldCode)) {
+              const val = draft.demo_answers[oldCode];
+              delete draft.demo_answers[oldCode];
+              if (newCode) { draft.demo_answers[newCode] = val; }
+            }
+          }
+          draft.items[itemIdx][field] = el.value;
+          markEditorDirty();
+        });
+      });
+
+      document.querySelectorAll("[data-item-demo]").forEach(function (el) {
+        el.addEventListener("change", function () {
+          const itemIdx = Number(el.dataset.itemDemo);
+          const itemCode = draft.items[itemIdx].code;
+          if (!draft.demo_answers) { draft.demo_answers = {}; }
+          if (el.value) {
+            draft.demo_answers[itemCode] = el.value;
+          } else {
+            delete draft.demo_answers[itemCode];
+          }
+          markEditorDirty();
+        });
+      });
+
+      document.querySelectorAll("[data-opt-field]").forEach(function (el) {
+        el.addEventListener("input", function () {
+          const itemIdx = Number(el.dataset.item);
+          const optIdx = Number(el.dataset.opt);
+          const field = el.dataset.optField;
+          if (field === "code") {
+            const itemCode = draft.items[itemIdx].code;
+            const oldOptCode = draft.items[itemIdx].options[optIdx].code;
+            if (draft.demo_answers && draft.demo_answers[itemCode] === oldOptCode) {
+              draft.demo_answers[itemCode] = el.value;
+            }
+          }
+          draft.items[itemIdx].options[optIdx][field] = el.value;
+          markEditorDirty();
+        });
+      });
+
+      document.querySelectorAll("[data-level-field]").forEach(function (el) {
+        el.addEventListener("input", function () {
+          const lvlIdx = Number(el.dataset.level);
+          draft.levels[lvlIdx][el.dataset.levelField] = el.value;
+          markEditorDirty();
+        });
+      });
+
+      document.getElementById("addItemBtn").addEventListener("click", function () {
+        draft.items.push({
+          code: nextUniqueItemCode(draft.items),
+          label: "新题目",
+          required: true,
+          options: [
+            { code: "opt_1", label: "否", score: 0 },
+            { code: "opt_2", label: "是", score: 1 }
+          ]
+        });
+        state.editorDirty = true;
+        renderEditor();
+      });
+
+      document.querySelectorAll(".del-item-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const idx = Number(btn.dataset.item);
+          if (draft.items.length <= 1) { return; }
+          const removed = draft.items.splice(idx, 1)[0];
+          if (removed && draft.demo_answers) { delete draft.demo_answers[removed.code]; }
+          state.editorDirty = true;
+          renderEditor();
+        });
+      });
+
+      document.querySelectorAll(".move-item-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const idx = Number(btn.dataset.item);
+          const dir = Number(btn.dataset.dir);
+          const target = idx + dir;
+          if (target < 0 || target >= draft.items.length) { return; }
+          const temp = draft.items[idx];
+          draft.items[idx] = draft.items[target];
+          draft.items[target] = temp;
+          state.editorDirty = true;
+          renderEditor();
+        });
+      });
+
+      document.querySelectorAll(".add-opt-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const idx = Number(btn.dataset.item);
+          const options = draft.items[idx].options;
+          options.push({
+            code: nextUniqueOptionCode(options),
+            label: "新选项",
+            score: 0
+          });
+          state.editorDirty = true;
+          renderEditor();
+        });
+      });
+
+      document.querySelectorAll(".del-opt-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const idx = Number(btn.dataset.item);
+          const oidx = Number(btn.dataset.opt);
+          const item = draft.items[idx];
+          if (item.options.length <= 2) { return; }
+          const removed = item.options.splice(oidx, 1)[0];
+          if (removed && draft.demo_answers && draft.demo_answers[item.code] === removed.code) {
+            delete draft.demo_answers[item.code];
+          }
+          state.editorDirty = true;
+          renderEditor();
+        });
+      });
+
+      document.getElementById("addLevelBtn").addEventListener("click", function () {
+        const currentStats = computeDraftStats(draft);
+        draft.levels.push({
+          label: "新分级",
+          min_score: currentStats.maxTotal,
+          max_score: currentStats.maxTotal,
+          advice: "建议结合临床情况进一步评估。"
+        });
+        state.editorDirty = true;
+        renderEditor();
+      });
+
+      document.getElementById("sortLevelsBtn").addEventListener("click", function () {
+        draft.levels.sort(function (a, b) {
+          return Number(a.min_score) - Number(b.min_score) || Number(a.max_score) - Number(b.max_score);
+        });
+        state.editorDirty = true;
+        renderEditor();
+      });
+
+      document.querySelectorAll(".del-level-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const idx = Number(btn.dataset.level);
+          if (draft.levels.length <= 1) { return; }
+          draft.levels.splice(idx, 1);
+          state.editorDirty = true;
+          renderEditor();
+        });
+      });
+
+      document.querySelectorAll(".move-level-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const idx = Number(btn.dataset.level);
+          const dir = Number(btn.dataset.dir);
+          const target = idx + dir;
+          if (target < 0 || target >= draft.levels.length) { return; }
+          const temp = draft.levels[idx];
+          draft.levels[idx] = draft.levels[target];
+          draft.levels[target] = temp;
+          state.editorDirty = true;
+          renderEditor();
+        });
+      });
+    }
+
     async function init() {
       renderLoading();
       try {
@@ -1148,8 +2259,11 @@
         const params = new URLSearchParams(window.location.search);
         const demo = params.get("demo");
         const scale = params.get("scale");
+        const edit = params.get("edit");
         renderHome();
-        if (demo && state.scales.some(function (item) { return item.code === demo; })) {
+        if (edit) {
+          openEditor(edit === "1" ? "" : edit);
+        } else if (demo && state.scales.some(function (item) { return item.code === demo; })) {
           runDemo(demo);
         } else if (scale && state.scales.some(function (item) { return item.code === scale; })) {
           openScale(scale);
@@ -1160,7 +2274,9 @@
     }
 
     brandHome.addEventListener("click", function () {
-      if (state.scales.length) { goHome(); }
+      if (!state.scales.length) { return; }
+      if (state.view === "editor") { leaveEditorToHome(); return; }
+      goHome();
     });
 
     init();
